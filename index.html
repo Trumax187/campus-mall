@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Campus Mall UNZA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: friendly campus market, quick and practical
+   IDEA: a shipped shopping app for one campus, a searchable wall of stalls
+   PICTURE: the working shop itself: search, categories, product tiles
+   COLOUR and TYPE: deep campus green, white panels, gold accent; Plus Jakarta Sans
+   LAYOUT: app bar, tabs, grid of tiles, bottom sheet for a product */
+:root{color-scheme:light dark;--bg:light-dark(#f4f6f2,#0c1410);--card:light-dark(#fff,#15201a);--ink:light-dark(#122018,#e9f1ec);--mute:light-dark(#5b6b61,#9db0a4);--g:#0d5c36;--gt:light-dark(#0d5c36,#7fd3a2);--g2:light-dark(#e3efe7,#1c3326);--gold:#f2b705;--line:light-dark(#dde5df,#24362b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer}:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.wrap{max-width:1100px;margin:0 auto;padding:0 max(4vw,14px)}
+h1,h2,h3{line-height:1.1;margin:0;text-wrap:balance}
+.note{font-size:14px;color:var(--mute)}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:2px 9px;border-radius:999px;background:var(--g2);color:var(--gt);white-space:nowrap}
+.tag.gold{background:#fdf0c4;color:#6b5000}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.bar{background:var(--g);color:#fff;padding:14px 0 18px}
+.top{display:flex;align-items:center;gap:12px;justify-content:space-between}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:22px}
+.logo span{font-family:Fredoka,"Plus Jakarta Sans",sans-serif;font-size:25px;line-height:1}.logo b{font-weight:700}.logo em{font-style:normal;font-weight:500;color:var(--gold)}.logo .camp{font-size:12px;font-weight:800;letter-spacing:.5px;background:#ffffff22;border:1px solid #ffffff55;border-radius:6px;padding:3px 7px}
+.tabs{display:flex;gap:6px}
+.tabs button{background:transparent;border:0;color:#cfe5d7;padding:10px 14px;border-radius:999px;min-height:44px;font-weight:600}
+.tabs button[aria-selected=true]{background:#fff;color:var(--g)}
+.search{margin-top:14px;display:flex;gap:8px}
+.search input{flex:1;border:0;border-radius:12px;padding:13px 16px;background:#fff;color:#122018}
+.search select{border:0;border-radius:12px;padding:0 10px;background:#0a4a2b;color:#fff;max-width:42%}
+.demo{font-size:13px;color:#cfe5d7;margin-top:8px}
+@media(max-width:600px){.tabs{position:fixed;bottom:0;left:0;right:0;z-index:5;background:var(--g);justify-content:space-around;padding:6px 6px calc(6px + env(safe-area-inset-bottom))}body{padding-bottom:70px}}
+</style>
+<header class="bar">
+  <div class="wrap">
+    <div class="top">
+      <div class="logo"><svg width="38" height="38" viewBox="0 0 120 120" aria-hidden="true"><rect x="14.0" y="18" width="18.6" height="24" fill="#ffffff"/><circle cx="23.2" cy="42" r="9.2" fill="#ffffff"/><rect x="32.4" y="18" width="18.6" height="24" fill="#f2b705"/><circle cx="41.6" cy="42" r="9.2" fill="#f2b705"/><rect x="50.8" y="18" width="18.6" height="24" fill="#ffffff"/><circle cx="60.0" cy="42" r="9.2" fill="#ffffff"/><rect x="69.2" y="18" width="18.6" height="24" fill="#f2b705"/><circle cx="78.4" cy="42" r="9.2" fill="#f2b705"/><rect x="87.6" y="18" width="18.6" height="24" fill="#ffffff"/><circle cx="96.8" cy="42" r="9.2" fill="#ffffff"/><rect x="22" y="50" width="8" height="40" rx="2" fill="#ffffff"/><rect x="90" y="50" width="8" height="40" rx="2" fill="#ffffff"/><path d="M48 60v12a12 12 0 0 0 24 0V60" fill="none" stroke="#f2b705" stroke-width="8" stroke-linecap="round"/><rect x="14" y="90" width="92" height="14" rx="4" fill="#ffffff"/></svg><span><b>Campus</b> <em>Mall</em></span><small class="camp">UNZA</small></div>
+      <nav class="tabs" role="tablist">
+        <button role="tab" data-v="shop" aria-selected="true">Shop</button>
+        <button role="tab" data-v="sell" aria-selected="false">Sell</button>
+      </nav>
+    </div>
+    <div class="search" id="sbox">
+      <input id="q" type="search" placeholder="Search: memory card, braids, printing…" aria-label="Search products">
+      <select id="area" aria-label="Area">
+        <option value="">All areas</option>
+        <option>Hostels</option><option>Main campus</option><option>Ridgeway</option><option>Off-campus</option>
+      </select>
+    </div>
+    <div class="demo">Demo: sellers, products and prices are sample data.</div>
+  </div>
+</header>
+
+<style>
+.view{display:none}.view.on{display:block}
+.cats{display:flex;gap:8px;overflow-x:auto;padding:16px 0 6px;scrollbar-width:none}
+.cats button{flex:none;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:9px 16px;min-height:44px;font-weight:600}
+.cats button.on{background:var(--g);border-color:var(--g);color:#fff}
+.cats button.dl.on{background:var(--gold);border-color:var(--gold);color:#122018}
+.sellerhead{display:none;margin:14px 0 4px;padding:16px;border-radius:14px;background:var(--g2);align-items:center;gap:14px;flex-wrap:wrap}
+.sellerhead.on{display:flex}
+.av{width:52px;height:52px;border-radius:50%;background:var(--g);color:#fff;display:grid;place-items:center;font-weight:800;font-size:20px;flex:none}
+.sellerhead .link{font-size:14px;color:var(--mute);overflow-wrap:anywhere}
+.sellerhead button{margin-inline-start:auto;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 14px;min-height:44px}
+.count{color:var(--mute);font-size:14px;margin:10px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,165px),1fr));gap:12px;padding-bottom:30px}
+.p{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;text-align:start;padding:0;display:flex;flex-direction:column;position:relative}
+.p:hover{transform:translateY(-2px);transition:transform .15s}
+.p .tag{position:absolute;top:8px;left:8px}
+.pic{aspect-ratio:4/3;display:grid;place-items:center}
+.pic svg{width:46%;height:46%}
+.pb{padding:10px 12px 12px;display:grid;gap:3px}
+.pb b{font-size:15px;line-height:1.25}
+.price{font-weight:800;color:var(--gt);white-space:nowrap}
+.meta{font-size:13px;color:var(--mute)}
+.empty{padding:40px 0;text-align:center;color:var(--mute)}
+</style>
+<main class="wrap">
+<section class="view on" id="v-shop">
+  <div class="cats" id="cats"></div>
+  <div class="sellerhead" id="sh"></div>
+  <div class="count" id="count"></div>
+  <div class="grid" id="grid"></div>
+</section>
+
+<style>
+.sell{padding:22px 0 40px;display:grid;gap:18px;max-width:640px}
+.sell label{display:grid;gap:6px;font-weight:600;font-size:15px}
+.sell input,.sell select,.sell textarea{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:12px}
+.sell textarea{min-height:200px;font-size:15px;line-height:1.45}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:480px){.row2{grid-template-columns:1fr}}
+.chk{display:flex!important;grid-template-columns:none;align-items:center;gap:10px;font-weight:600}
+.chk input{width:22px;height:22px}
+.btn{background:var(--g);color:#fff;border:0;border-radius:12px;padding:14px 18px;font-weight:800;min-height:48px}
+.btn.gold{background:var(--gold);color:#122018}
+.btn.ghost{background:var(--card);color:var(--ink);border:1px solid var(--line);font-weight:600;padding:10px 14px;min-height:44px}
+.samples{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.ok{background:var(--g2);padding:12px 14px;border-radius:10px;display:none}
+.found{display:grid;gap:10px}
+.it{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;grid-template-columns:auto 1fr;gap:6px 12px;align-items:start}
+.it input[type=checkbox]{width:22px;height:22px;margin-top:12px}
+.it .f{display:grid;gap:8px}
+.it .f>div{display:flex;gap:8px;flex-wrap:wrap}
+.it input[type=text]{width:100%;padding:10px;font-weight:600}
+.it select{padding:8px}
+.opts{display:flex;gap:6px;flex-wrap:wrap}
+.opt{font-size:13px;border:1px solid var(--line);border-radius:8px;padding:3px 8px;white-space:nowrap}
+</style>
+<section class="view" id="v-sell">
+  <div class="sell">
+    <div>
+      <h2>Paste your price list</h2>
+      <p class="note" style="margin:6px 0 0">Copy the message you already post in WhatsApp groups and paste it here. Campus Mall turns it into products with sizes and prices. Check them, then add them to your shop.</p>
+    </div>
+    <div class="row2">
+      <label>Shop name<input id="fs" placeholder="e.g. G Tech Supplies"></label>
+      <label>Where buyers find you<select id="fa"><option>Hostels</option><option>Main campus</option><option>Ridgeway</option><option>Off-campus</option></select></label>
+    </div>
+    <label class="chk"><input type="checkbox" id="fdl"> I deliver free on campus</label>
+    <div class="samples"><span class="note">Try a sample list:</span><button class="btn ghost" type="button" data-s="0">Memory cards and flash disks</button><button class="btn ghost" type="button" data-s="1">Earphones and cables</button><button class="btn ghost" type="button" data-s="2">Wigs by colour</button></div>
+    <label>Your WhatsApp message<textarea id="paste" placeholder="Paste your price list here…"></textarea></label>
+    <button class="btn" id="read" type="button">Read my list</button>
+    <div id="res" class="found"></div>
+    <div class="ok" id="ok" role="status"></div>
+  </div>
+</section>
+
+
+</main>
+
+<style>
+.scrim{position:fixed;inset:0;background:#0008;display:none;z-index:10;align-items:flex-end;justify-content:center}
+.scrim.on{display:flex}
+.sheet{background:var(--card);width:min(560px,100%);border-radius:18px 18px 0 0;max-height:92vh;overflow:auto;padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+.sheet .pic{aspect-ratio:16/9}
+.sb{padding:16px 18px;display:grid;gap:10px}
+.sb h2{font-size:24px}
+.sb .price{font-size:22px}
+.ch{display:flex;gap:8px;flex-wrap:wrap}
+.ch button{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 12px;min-height:44px;text-align:start;line-height:1.2}
+.ch button small{display:block;color:var(--mute);font-size:13px}
+.ch button.on{border-color:var(--g);background:var(--g);color:#fff}.ch button.on small{color:#cfe5d7}
+.msg{background:var(--g2);border-radius:10px;padding:12px;font-size:15px}
+.lnk{background:none;border:0;padding:0;color:inherit;text-decoration:underline;font-weight:600;min-height:32px;text-align:start}
+.cmp{display:grid;gap:8px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:start;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;min-height:44px}
+.row .rt{display:grid;gap:2px}.row .price{font-size:18px}
+.rate{background:var(--g2);border-radius:10px;padding:12px;display:grid;gap:6px}
+.stars{display:flex;gap:4px}.stars button{background:none;border:0;font-size:30px;line-height:1;color:var(--line);min-width:44px;min-height:44px;padding:0}.stars button.on{color:var(--gold)}
+.x{position:sticky;top:8px;float:right;margin:8px;width:44px;height:44px;border-radius:50%;border:0;background:#000a;color:#fff;font-size:20px}
+@media(min-width:700px){.scrim{align-items:center}.sheet{border-radius:18px}}
+</style>
+<div class="scrim" id="scrim"><div class="sheet" role="dialog" aria-modal="true" id="sheet"></div></div>
+
+<script>
+{
+const CATS=[["food","Food","#e8743b"],["fashion","Fashion","#7a4fd6"],["beauty","Beauty and hair","#d6457a"],["phones","Phones","#1f5fbf"],["tech","Electronics","#2b8fd6"],["books","Books and stationery","#c48a07"],["services","Services and printing","#0d8a5a"]];
+const ICON={
+food:'<circle cx="50" cy="55" r="34" fill="#fff9"/><circle cx="50" cy="55" r="22" fill="#fff"/><path d="M20 28h60" stroke="#fff" stroke-width="6" stroke-linecap="round"/>',
+fashion:'<path d="M30 20l20 10 20-10 18 16-12 12-6-4v46H30V44l-6 4-12-12z" fill="#fff"/>',
+beauty:'<rect x="40" y="30" width="20" height="56" rx="6" fill="#fff"/><rect x="43" y="12" width="14" height="22" rx="4" fill="#fff9"/>',
+phones:'<rect x="30" y="10" width="40" height="80" rx="8" fill="#fff"/><rect x="36" y="18" width="28" height="56" rx="3" fill="#fff6"/><circle cx="50" cy="82" r="3" fill="#1f5fbf"/>',
+tech:'<path d="M28 20v34a22 22 0 0 0 44 0V20" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round"/><rect x="20" y="62" width="16" height="24" rx="5" fill="#fff"/><rect x="64" y="62" width="16" height="24" rx="5" fill="#fff"/>',
+books:'<path d="M14 24q18-8 36 4v60q-18-12-36-4z" fill="#fff"/><path d="M86 24q-18-8-36 4v60q18-12 36-4z" fill="#fff9"/>',
+services:'<rect x="22" y="38" width="56" height="30" rx="5" fill="#fff"/><rect x="32" y="16" width="36" height="22" fill="#fff9"/><rect x="32" y="58" width="36" height="28" fill="#fff"/><path d="M38 68h24M38 76h18" stroke="#0d8a5a" stroke-width="4"/>'};
+const SELLERS={
+"mama-bupe":{n:"Mama Bupe Snacks",a:"Hostels",dl:true,v:true,r:[212,46],j:"Mar 2026",rep:"5 min",about:"Fresh fritters, sausages and chips every evening."},
+"chishimba-kicks":{n:"Chishimba Kicks",a:"Main campus",dl:false,v:false,r:[38,9],j:"Aug 2026",rep:"1 hour",about:"Sneakers and thrift tops."},
+"nalu-hair":{n:"Nalu Hair",a:"Hostels",dl:true,v:true,r:[139,30],j:"May 2026",rep:"15 min",about:"Wigs in many colours, braiding by booking."},
+"techbay":{n:"TechBay UNZA",a:"Main campus",dl:true,v:true,r:[96,21],j:"Jun 2026",rep:"10 min",about:"Memory cards, flash disks, chargers and earphones."},
+"phone-corner":{n:"Phone Corner",a:"Off-campus",dl:false,v:true,r:[50,12],j:"Apr 2026",rep:"30 min",about:"Used iPhones checked and tested. Swap and top-up."},
+"istore":{n:"iStore UNZA",a:"Main campus",dl:true,v:true,r:[110,23],j:"Feb 2026",rep:"10 min",about:"New and ex-UK iPhones with receipts."},
+"mwila-phones":{n:"Mwila Phones",a:"Hostels",dl:false,v:false,r:[0,0],j:"Dec 2026",rep:"",about:"Selling a few phones from my contacts."},
+"printpoint":{n:"PrintPoint UNZA",a:"Main campus",dl:true,v:true,r:[176,38],j:"Jan 2026",rep:"5 min",about:"Printing, binding and CVs. We deliver to your room."},
+"notes-hub":{n:"Notes Hub",a:"Ridgeway",dl:false,v:false,r:[27,6],j:"Sep 2026",rep:"2 hours",about:"Printed past papers and neat lecture notes."}};
+const rt=s=>s.r[1]?"★ "+(s.r[0]/s.r[1]).toFixed(1)+" ("+s.r[1]+")":"New seller";
+const avg=s=>s.r[1]?s.r[0]/s.r[1]:0;
+const O=s=>s.split(",").map(x=>{const[a,b]=x.split("=");return[a.trim(),+b]});
+let P=[
+{name:"Fritters (10 pieces)",cat:"food",seller:"mama-bupe",desc:"Warm, sold from 17:00.",opts:O("10 pieces=10")},
+{name:"Chicken and chips",cat:"food",seller:"mama-bupe",desc:"With salad.",opts:O("Quarter=45,Half=80")},
+{name:"Sneakers",cat:"fashion",seller:"chishimba-kicks",desc:"White, sizes 38 to 45.",opts:O("Any size=350"),cond:"New"},
+{name:"Spanish curls",cat:"beauty",seller:"nalu-hair",desc:"4 packs recommended for a full head.",opts:O("1B=45,4=45,27=45,30=50,613=50,B29=55,C14=65")},
+{name:"Bone straight",cat:"beauty",seller:"nalu-hair",desc:"Special colours on order.",opts:O("1B=45,33=45,B29=60,C14=65")},
+{name:"Memory cards",cat:"tech",seller:"techbay",desc:"Brand new.",opts:O("8GB=70,16GB=85,32GB=115,64GB=140,128GB=210"),cond:"New"},
+{name:"Flash disks",cat:"tech",seller:"techbay",desc:"Brand new.",opts:O("8GB=75,16GB=90,32GB=120,64GB=150"),cond:"New"},
+{name:"Type-C fast charger",cat:"tech",seller:"techbay",desc:"With cable.",opts:O("20W=95,60W=140"),cond:"New"},
+{name:"iPhone 15 Pro 256GB",g:"iPhone 15 Pro",cat:"phones",seller:"phone-corner",desc:"Small scratch on the back. Face ID works.",opts:O("256GB=28000"),cond:"Used",det:["Battery 86%","Swap and top-up"]},
+{name:"iPhone 15 Pro 256GB",g:"iPhone 15 Pro",cat:"phones",seller:"istore",desc:"Sealed in box, with receipt and 6 months warranty.",opts:O("256GB=32000"),cond:"New",det:["Battery 100%"]},
+{name:"iPhone 15 Pro 256GB",g:"iPhone 15 Pro",cat:"phones",seller:"mwila-phones",desc:"Used for 8 months, no box.",opts:O("256GB=30500"),cond:"Used",det:["Battery 92%"]},
+{name:"iPhone 12 Pro Max 128GB",cat:"phones",seller:"phone-corner",desc:"Clean, all functions working.",opts:O("128GB=9499"),cond:"Used",det:["Battery 93%","Swap and top-up"]},
+{name:"iPhone 11 64GB",cat:"phones",seller:"phone-corner",desc:"Tested.",opts:O("64GB=5200"),cond:"Used",det:["Battery 100%"]},
+{name:"Printing",cat:"services",seller:"printpoint",desc:"Send your PDF on WhatsApp, collect or get it delivered.",opts:O("Black page=1,Colour page=3,Binding=15")},
+{name:"CV writing",cat:"services",seller:"printpoint",desc:"Personally written.",opts:O("Standard CV=70,Express CV (12 hours)=100,Cover letter=50,CV and cover letter=120")},
+{name:"EEE past papers bundle",cat:"books",seller:"notes-hub",desc:"Second year, last 5 years.",opts:O("Bundle=50")}
+].map((p,i)=>({...p,id:i}));
+let nid=P.length;
+
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const col=c=>(CATS.find(x=>x[0]===c)||CATS[0])[2];
+const pic=c=>`<div class="pic" style="background:linear-gradient(150deg,${col(c)},${col(c)}bb)"><svg viewBox="0 0 100 100" aria-hidden="true">${ICON[c]||ICON.tech}</svg></div>`;
+const minP=p=>Math.min(...p.opts.map(o=>o[1]));
+const priceTxt=p=>(p.opts.length>1?"from ":"")+"K"+minP(p).toLocaleString();
+let cat="",sel="",onlyDl=false;
+
+function drawCats(){
+  $("#cats").innerHTML=`<button class="dl${onlyDl?" on":""}" data-d="1">Free delivery</button><button class="${cat?"":"on"}" data-c="">All</button>`+CATS.map(c=>`<button class="${cat===c[0]?"on":""}" data-c="${c[0]}">${c[1]}</button>`).join("");
+}
+$("#cats").onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.d)onlyDl=!onlyDl;else cat=b.dataset.c;drawCats();render()};
+
+function render(){
+  const q=$("#q").value.trim().toLowerCase(),ar=$("#area").value;
+  const L=P.filter(p=>{const s=SELLERS[p.seller];
+    const hay=(p.name+" "+p.desc+" "+s.n+" "+p.opts.map(o=>o[0]).join(" ")).toLowerCase();
+    return(!cat||p.cat===cat)&&(!sel||p.seller===sel)&&(!ar||s.a===ar)&&(!onlyDl||s.dl)&&(!q||q.split(/\s+/).every(w=>hay.includes(w)))});
+  const sh=$("#sh");
+  if(sel){const s=SELLERS[sel];sh.classList.add("on");
+    sh.innerHTML=`<div class="av">${esc(s.n[0])}</div><div><h3>${esc(s.n)}</h3><div class="meta">${s.v?"✓ Verified · ":""}${rt(s)} · Joined ${esc(s.j)}${s.rep?" · Replies in about "+esc(s.rep):""}</div><div class="meta">${esc(s.a)} · ${esc(s.about)}</div><div class="link">Shareable link: campusmall.co.zm/unza/${esc(sel)}</div></div><button id="back" type="button">All sellers</button>`;
+    $("#back").onclick=()=>{sel="";render()};
+  }else sh.classList.remove("on");
+  const C=[],seen={};
+  for(const p of L){if(p.g&&!sel){if(seen[p.g]){seen[p.g].push(p);continue}seen[p.g]=[p];C.push({g:p.g,list:seen[p.g]})}else C.push({list:[p]})}
+  $("#count").textContent=L.length+(L.length===1?" listing":" listings");
+  $("#grid").innerHTML=C.length?C.map(c=>{
+    if(c.list.length>1){const lo=Math.min(...c.list.map(minP)),p=c.list[0];
+      return`<button class="p" data-g="${esc(c.g)}"><span class="tag">Compare</span>${pic(p.cat)}<div class="pb"><b>${esc(c.g)}</b><span class="price">from K${lo.toLocaleString()}</span><span class="meta">${c.list.length} sellers</span></div></button>`}
+    const p=c.list[0],s=SELLERS[p.seller];return`<button class="p" data-id="${p.id}">${s.dl?'<span class="tag gold">Free delivery</span>':""}${pic(p.cat)}<div class="pb"><b>${esc(p.name)}</b><span class="price">${priceTxt(p)}</span><span class="meta">${esc(s.n)}${s.v?" ✓":""} · ${rt(s)}${p.opts.length>1?" · "+p.opts.length+" options":""}</span></div></button>`}).join(""):`<div class="empty">Nothing matches yet. Try another word or category.</div>`;
+}
+
+function open(id){
+  const p=P.find(x=>x.id===id),s=SELLERS[p.seller];let oi=0,rated=false;
+  const draw=()=>{
+    const o=p.opts[oi];
+    const msg=`Hi ${s.n}, I saw "${p.name}"${p.opts.length>1?" ("+o[0]+")":""} for K${o[1].toLocaleString()} on Campus Mall. Is it available? I'm at ________.`;
+    const tags=[p.cond,...(p.det||[]),s.dl?"Free delivery on campus":""].filter(Boolean);
+    $("#sheet").innerHTML=`<button class="x" id="x" aria-label="Close">×</button>${pic(p.cat)}<div class="sb"><h2>${esc(p.name)}</h2><span class="price">K${o[1].toLocaleString()}</span>${tags.length?`<div class="ch" style="gap:6px">${tags.map(t=>`<span class="tag${t.startsWith("Free")?" gold":""}">${esc(t)}</span>`).join("")}</div>`:""}${p.opts.length>1?`<div><div class="meta" style="margin-bottom:6px">Choose an option</div><div class="ch" id="ops">${p.opts.map((x,i)=>`<button type="button" data-i="${i}" class="${i===oi?"on":""}">${esc(x[0])}<small>K${x[1].toLocaleString()}</small></button>`).join("")}</div></div>`:""}<p style="margin:0">${esc(p.desc)}</p><div class="meta">Sold by <button class="lnk" id="gs">${esc(s.n)}</button>${s.v?' <span class="tag">✓ Verified</span>':""} · ${rt(s)} · ${esc(s.a)}${s.rep?" · replies in about "+esc(s.rep):""}</div><div class="msg"><b>Message that will be sent:</b><br>${esc(msg)}</div><button class="btn" id="wa">Order on WhatsApp</button><div class="note" id="wan">In the live version this button opens a WhatsApp chat with the seller, with this message already typed.</div><div class="rate" id="rate" hidden><b>Got your item? Rate ${esc(s.n)}</b><div class="stars" id="stars">${[1,2,3,4,5].map(n=>`<button type="button" data-n="${n}" aria-label="${n} star${n>1?"s":""}">★</button>`).join("")}</div><div class="note" id="rn">Only buyers who tapped Order can rate, so ratings come from real buyers.</div></div></div>`;
+    $("#x").onclick=close;
+    const ops=$("#ops");if(ops)ops.onclick=e=>{const b=e.target.closest("button");if(b){oi=+b.dataset.i;draw()}};
+    $("#gs").onclick=()=>{sel=p.seller;close();go("shop");render();scrollTo(0,0)};
+    $("#stars").onclick=e=>{const b=e.target.closest("button");if(!b||rated)return;const n=+b.dataset.n;rated=true;s.r[0]+=n;s.r[1]++;
+      document.querySelectorAll("#stars button").forEach(x=>x.classList.toggle("on",+x.dataset.n<=n));
+      $("#rn").textContent=`Thanks! ${s.n} is now ${rt(s)}.`;render()};
+    $("#wa").onclick=async()=>{$("#rate").hidden=false;try{await navigator.clipboard.writeText(msg);$("#wan").textContent="Demo: message copied. The live version opens WhatsApp with it."}catch(e){$("#wan").textContent="Demo only: the live version opens WhatsApp with this message."}};
+  };
+  draw();$("#scrim").classList.add("on");
+}
+function openGroup(g){
+  let sort="price";
+  const draw=()=>{
+    const L=P.filter(p=>p.g===g).sort((a,b)=>sort==="price"?minP(a)-minP(b):avg(SELLERS[b.seller])-avg(SELLERS[a.seller]));
+    $("#sheet").innerHTML=`<button class="x" id="x" aria-label="Close">×</button>${pic(L[0].cat)}<div class="sb"><h2>${esc(g)}</h2><div class="meta">${L.length} sellers · from K${Math.min(...L.map(minP)).toLocaleString()}</div><div class="ch" id="srt"><button type="button" data-s="price" class="${sort==="price"?"on":""}">Lowest price</button><button type="button" data-s="rating" class="${sort==="rating"?"on":""}">Best rated</button></div><div class="cmp">${L.map(p=>{const s=SELLERS[p.seller];return`<button type="button" class="row" data-id="${p.id}"><span class="rt"><b>${esc(s.n)}</b>${s.v?' <span class="tag">✓ Verified</span>':""}<span class="meta">${rt(s)} · ${esc(s.a)}${s.dl?" · Free delivery":""}</span><span class="meta">${[p.cond,...(p.det||[])].filter(Boolean).map(esc).join(" · ")}</span></span><span class="price">K${minP(p).toLocaleString()}</span></button>`}).join("")}</div><p class="note" style="margin:0">Tap a seller to see the full listing and order.</p></div>`;
+    $("#x").onclick=close;
+    $("#srt").onclick=e=>{const b=e.target.closest("button");if(b){sort=b.dataset.s;draw()}};
+    document.querySelector(".cmp").onclick=e=>{const b=e.target.closest(".row");if(b)open(+b.dataset.id)};
+  };
+  draw();$("#scrim").classList.add("on");
+}
+function close(){$("#scrim").classList.remove("on")}
+$("#scrim").onclick=e=>{if(e.target.id==="scrim")close()};
+addEventListener("keydown",e=>{if(e.key==="Escape")close()});
+
+function go(v){
+  document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.v===v));
+  document.querySelectorAll(".view").forEach(x=>x.classList.toggle("on",x.id==="v-"+v));
+  $("#sbox").style.display=v==="shop"?"flex":"none";
+}
+document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>go(b.dataset.v));
+$("#grid").onclick=e=>{const b=e.target.closest(".p");if(!b)return;if(b.dataset.g)openGroup(b.dataset.g);else open(+b.dataset.id)};
+$("#q").oninput=render;$("#area").onchange=render;
+
+/* ---- price list reader ---- */
+const SAMPLES=[
+`PRICES REDUCED!!!
+QUICK & FREE DELIVERY IN SCHOOL!!!
+
+>> Memory Cards
+2GB  : K45
+4GB  : K55
+8GB  : K70
+16GB:  K85
+32GB: K115
+64GB: K140
+128GB : 210
+
+>> Flash disks
+4GB   : K60
+8GB   : K75
+16GB : K90
+32GB : K120
+64GB : K150
+
+>> Hard-drives
+250GB : K200
+500GB : K400
+
+Call or text: 0970 000 000`,
+`HURRY WHILE STOCKS LAST
+EARPHONE FOR ANDROID
+✓ AKG B5 —K50
+✓ MANGO 02 —K40
+✓ ORAIMO STRONG BASS —K65
+✓ STEREO WITH MIC - K60
+✓ HEADPHONES K35
+
+TYPE C DATA CABLES
+✓ SIVIA TYPE C —K50
+✓ 60W C TO TYPE C - K60
+✓ FAST CHARGING 4 IN 1 K65
+
+Air pods k150,k190 and k250
+Free delivery within campus`,
+`SPANISH CURLS AVAILABLE:
+33: K45
+1B: K45
+27: K45
+99j: K45
+613: K50
+B29: k55
+1B/30: K55
+C14: K65
+
+BONE STRAIGHT:
+B29: @ k60
+1B: @ k45
+C14: @ k65
+
+The recommended number for a full head is 4.
+Call or text: 0970 000 000`];
+document.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{$("#paste").value=SAMPLES[+b.dataset.s];if(!$("#fs").value)$("#fs").value=["G Tech Supplies","Sound Plug UNZA","Curl Queen Wigs"][+b.dataset.s];$("#res").innerHTML="";$("#ok").style.display="none"});
+
+const KW=[["phones",/iphone\s?\d|galaxy|tecno|\bitel\b|\bphones?\b/],["tech",/memory|flash|hard|earphone|headphone|headset|cable|charger|airpod|air pod|adapter|power bank|usb|speaker/],["beauty",/wig|curl|braid|straight|hair|nail|lash/],["food",/cake|cupcake|food|chips|fritter|snack|juice|chicken/],["services",/print|cv|laundry|repair|room|rent|typing|cover letter/],["fashion",/shoe|sneaker|hoodie|dress|shirt|jean|bag/],["books",/book|notes|paper|pen|envelope|stationer/]];
+const guess=t=>{t=t.toLowerCase();for(const[c,r]of KW)if(r.test(t))return c;return"tech"};
+const title=t=>t===t.toUpperCase()&&/[A-Z]{3}/.test(t)?t.toLowerCase().replace(/\b[a-z]/g,m=>m.toUpperCase()).replace(/\b(\d+)(gb|tb|mb|w)\b/gi,(m,a,b)=>a+b.toUpperCase()).replace(/\b([a-z]?\d+[a-z]?)\b/gi,m=>m.toUpperCase()):t;
+const variantLike=l=>/^\d+\s*(gb|tb|mb|w|ways?)?$/i.test(l)||/^[a-z]?\d+[a-z]?(\/\w+)?$/i.test(l)||l.length<=4;
+
+function parse(text){
+  const groups=[];let cur=null,free=false;
+  for(let raw of text.split(/\n/)){
+    let line=raw.replace(/\+?\d[\d\s]{8,}\d/g,"").replace(/^[^\p{L}\p{N}]+/u,"").replace(/[!*]+/g,"").trim();
+    if(!line)continue;
+    if(/free\s+delivery/i.test(line))free=true;
+    if(/\b(call|text|whatsapp|inbox|contact|location)\b/i.test(line))continue;
+    let prices=[...line.matchAll(/\bk\s?(\d[\d,]*)/gi)];
+    if(!prices.length){const m=line.match(/[:@\-—–]\s*(\d[\d,]*)\s*$/);if(m)prices=[Object.assign(m,{index:m.index})]}
+    if(!prices.length){
+      if(line.length<=40&&!/[.?]$/.test(line)){cur={h:title(line.replace(/[:]+$/,"").replace(/\s+(available|in stock|for sale)$/i,"").trim()),items:[]};groups.push(cur)}
+      continue;
+    }
+    const label=line.slice(0,prices[0].index).replace(/[\s:@\-—–]+$/,"").trim();
+    const vals=prices.map(m=>parseInt(m[1].replace(/,/g,""))).filter(n=>n>0);
+    if(!vals.length)continue;
+    if(!cur){cur={h:"",items:[]};groups.push(cur)}
+    cur.items.push({label:title(label),vals});
+  }
+  const out=[];
+  for(const g of groups){
+    if(!g.items.length)continue;
+    const vl=g.items.filter(i=>i.vals.length===1&&variantLike(i.label)).length;
+    if(g.h&&g.items.length>=2&&vl/g.items.length>=.7){
+      out.push({name:g.h,opts:g.items.map(i=>[i.label||"Option",i.vals[0]])});
+    }else for(const i of g.items){
+      const nm=i.label||g.h||"Product";
+      out.push({name:nm,opts:i.vals.length>1?i.vals.map(v=>["K"+v,v]):[[g.h&&!variantLike(nm)?"Standard":nm,i.vals[0]]],ctx:g.h});
+    }
+  }
+  out.forEach(p=>p.cat=guess(p.name+" "+(p.ctx||"")));
+  return{items:out,free};
+}
+
+let found=[];
+$("#read").onclick=()=>{
+  const r=parse($("#paste").value);found=r.items;
+  if(r.free)$("#fdl").checked=true;
+  $("#ok").style.display="none";
+  if(!found.length){$("#res").innerHTML=`<div class="note">No prices found. Each product needs a price, like "32GB: K115" or "Earphones K60".</div>`;return}
+  $("#res").innerHTML=`<h3>Found ${found.length} product${found.length>1?"s":""}${r.free?" · free delivery spotted":""}</h3><p class="note" style="margin:0">Fix any names, untick anything wrong, then add them.</p>`+found.map((p,i)=>`<div class="it"><input type="checkbox" checked data-k="${i}" aria-label="Include"><div class="f"><input type="text" data-n="${i}" value="${esc(p.name)}" aria-label="Product name"><div><select data-c="${i}" aria-label="Category">${CATS.map(c=>`<option value="${c[0]}"${c[0]===p.cat?" selected":""}>${c[1]}</option>`).join("")}</select></div><div class="opts">${p.opts.map(o=>`<span class="opt">${esc(o[0])} · K${o[1].toLocaleString()}</span>`).join("")}</div></div></div>`).join("")+`<button class="btn gold" id="add" type="button">Add to my shop</button>`;
+  $("#add").onclick=addAll;
+};
+function addAll(){
+  const name=$("#fs").value.trim()||"My Shop";
+  const slug=name.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"my-shop";
+  SELLERS[slug]={n:name,a:$("#fa").value,dl:$("#fdl").checked,v:false,r:[0,0],j:"Dec 2026",rep:"",about:"New seller on Campus Mall."};
+  let n=0;
+  found.forEach((p,i)=>{
+    if(!document.querySelector(`[data-k="${i}"]`).checked)return;
+    P.unshift({id:nid++,name:document.querySelector(`[data-n="${i}"]`).value.trim()||p.name,cat:document.querySelector(`[data-c="${i}"]`).value,seller:slug,desc:"Added from a pasted price list.",opts:p.opts});n++;
+  });
+  $("#res").innerHTML="";
+  const ok=$("#ok");ok.style.display="block";
+  ok.innerHTML=`Added ${n} product${n===1?"":"s"}. Your shop link would be <b>campusmall.co.zm/unza/${esc(slug)}</b>. <button class="lnk" id="see" type="button">See your shop</button>`;
+  $("#see").onclick=()=>{sel=slug;cat="";onlyDl=false;drawCats();go("shop");render();scrollTo(0,0)};
+  render();
+}
+
+drawCats();render();
+}
+</script>
+</body>
+</html>
