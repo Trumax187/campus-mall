@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Campus Mall UNZA</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0d5c36">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Campus Mall">
+
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
 <style>
@@ -59,6 +65,8 @@ h1,h2,h3{line-height:1.1;margin:0;text-wrap:balance}
       </select>
     </div>
     <div class="demo">Demo: sellers, products and prices are sample data.</div>
+  <div class="inst" id="inst"><span id="instTxt"><b>Get the Campus Mall app.</b> Install it on your phone for quick search.</span><button class="btn" id="instBtn" type="button">Install app</button></div>
+
   </div>
 </header>
 
@@ -139,6 +147,17 @@ h1,h2,h3{line-height:1.1;margin:0;text-wrap:balance}
 
 
 </main>
+<style>
+.foot{border-top:1px solid var(--line);margin-top:10px;padding:22px 0 28px;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between;font-size:14px;color:var(--mute)}
+.foot b{color:var(--ink)}.foot .nz{letter-spacing:1px;font-weight:800;color:var(--gt)}
+.inst{display:none;color:var(--ink);align-items:center;gap:10px;flex-wrap:wrap;background:var(--g2);border-radius:12px;padding:12px 14px;margin:14px 0 0}
+.inst.on{display:flex}.inst .btn{padding:10px 16px;min-height:44px}
+</style>
+<footer class="wrap foot">
+  <span>© 2026 <b>Campus Mall</b> · UNZA</span>
+  <span>Built by <span class="nz">NAZON</span></span>
+</footer>
+
 
 <style>
 .scrim{position:fixed;inset:0;background:#0008;display:none;z-index:10;align-items:flex-end;justify-content:center}
@@ -406,6 +425,17 @@ function addAll(){
 }
 
 drawCats();render();
+}
+/* installable app */
+{
+const box=document.getElementById("inst"),btn=document.getElementById("instBtn"),txt=document.getElementById("instTxt");
+const standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
+let ev=null;
+addEventListener("beforeinstallprompt",e=>{e.preventDefault();ev=e;if(!standalone)box.classList.add("on")});
+btn.onclick=async()=>{if(!ev)return;ev.prompt();await ev.userChoice.catch(()=>{});ev=null;box.classList.remove("on")};
+addEventListener("appinstalled",()=>box.classList.remove("on"));
+if(!standalone&&/iphone|ipad/i.test(navigator.userAgent)){txt.innerHTML="<b>Get the Campus Mall app.</b> Tap Share, then Add to Home Screen.";btn.hidden=true;box.classList.add("on")}
+try{if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(e){}
 }
 </script>
 </body>
