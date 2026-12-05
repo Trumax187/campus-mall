@@ -1,6 +1,6 @@
 // Campus Mall service worker: keeps the app working fast and offline.
 // Change VERSION whenever you upload a new index.html, so phones get the update.
-const VERSION = "campus-mall-v9";
+const VERSION = "campus-mall-v12";
 const CORE = ["./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", (e) => {
