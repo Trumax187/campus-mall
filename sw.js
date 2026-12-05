@@ -1,6 +1,6 @@
 // Campus Mall service worker: keeps the app working fast and offline.
 // Change VERSION whenever you upload a new index.html, so phones get the update.
-const VERSION = "campus-mall-v16";
+const VERSION = "campus-mall-v17";
 const CORE = ["./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", (e) => {
@@ -28,7 +28,7 @@ self.addEventListener("fetch", (e) => {
     return;
   }
   // Icons, fonts and other files: use the saved copy, fetch and save it the first time.
-  if (url.origin === location.origin || url.hostname.endsWith("fonts.googleapis.com") || url.hostname.endsWith("fonts.gstatic.com")) {
+  if (url.origin === location.origin || url.hostname.endsWith("fonts.googleapis.com") || url.hostname.endsWith("fonts.gstatic.com") || (url.hostname.endsWith("supabase.co") && url.pathname.includes("/storage/v1/object/public/"))) {
     e.respondWith(
       caches.match(e.request).then((hit) => hit || fetch(e.request).then((r) => {
         const copy = r.clone(); caches.open(VERSION).then((c) => c.put(e.request, copy)); return r;
