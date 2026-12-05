@@ -198,7 +198,7 @@ tech:'<path d="M28 20v34a22 22 0 0 0 44 0V20" fill="none" stroke="#fff" stroke-w
 books:'<path d="M14 24q18-8 36 4v60q-18-12-36-4z" fill="#fff"/><path d="M86 24q-18-8-36 4v60q18-12 36-4z" fill="#fff9"/>',
 loans:'<circle cx="50" cy="50" r="34" fill="#fff9"/><circle cx="50" cy="50" r="25" fill="#fff"/><path d="M44 36v28M44 50l14-14M48 47l12 17" stroke="#8a6a00" stroke-width="6" stroke-linecap="round" fill="none"/>',
 services:'<rect x="22" y="38" width="56" height="30" rx="5" fill="#fff"/><rect x="32" y="16" width="36" height="22" fill="#fff9"/><rect x="32" y="58" width="36" height="28" fill="#fff"/><path d="M38 68h24M38 76h18" stroke="#0d8a5a" stroke-width="4"/>'};
-const STORE="https://ufgbalbawzvbpmzhsddx.supabase.co/storage/v1/object/public/campus-mall/";
+const STORE="https://zpmwnopgeyhflhxtaqcq.supabase.co/storage/v1/object/public/campus-mall/";
 const S=u=>/^p-/.test(u)?STORE+u:u;
 const IM=(u,alt,extra)=>`<img src="${S(u)}" data-l="${/^p-/.test(u)?u:""}" alt="${alt}" ${extra||""} onerror="if(this.dataset.l){this.src=this.dataset.l;this.dataset.l=''}else{this.style.visibility='hidden'}">`;
 const IMG={mjCurls:"p-mjCurls.jpg",mjCurls2:"p-mjCurls2.jpg",mjStraight:"p-mjStraight.jpg",hamLogo:"p-hamLogo.jpg",sab12pro:"p-sab12pro.jpg",sab11:"p-sab11.jpg",sabxr:"p-sabxr.jpg",sab14:"p-sab14.jpg",sab12:"p-sab12.jpg",sabLogo:"p-sabLogo.jpg",loansAgs:"p-loansAgs.jpg",bags:"p-bags.jpg",speaker:"p-speaker.jpg",speakerFull:"p-speakerFull.jpg",academic:"p-academic.jpg",loansSteven:"p-loansSteven.jpg"};
