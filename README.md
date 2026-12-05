@@ -36,4 +36,4 @@ When you upload a new `index.html`, change `VERSION` at the top of `sw.js` (for 
 - `index.html` – the app
 - `manifest.json` – app name, colours and icons
 - `sw.js` – offline support
-- `icons/` – app icons
+- `` – app icons
