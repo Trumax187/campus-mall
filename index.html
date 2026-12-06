@@ -139,12 +139,27 @@ h1,h2,h3{line-height:1.1;margin:0;text-wrap:balance}
       <label>Shop name<input id="fs" placeholder="e.g. G Tech Supplies"></label>
       <label>Where buyers find you<select id="fa"><option>Hostels</option><option>Main campus</option><option>Ridgeway</option><option>Off-campus</option></select></label>
     </div>
+    <label>Your WhatsApp number (buyers' orders come here)<input id="fwa" type="tel" inputmode="tel" placeholder="e.g. 0971 234 567"></label>
     <label class="chk"><input type="checkbox" id="fdl"> I deliver free on campus</label>
+    <div class="ok" style="display:block">You can add products two ways: <b>paste your WhatsApp price list</b> below, or <b>add one product</b> with photos further down. <span class="note">Demo: shops you add here only show on this phone until the live version.</span></div>
     <div class="samples"><span class="note">Try a sample list:</span><button class="btn ghost" type="button" data-s="0">Memory cards and flash disks</button><button class="btn ghost" type="button" data-s="1">Earphones and cables</button><button class="btn ghost" type="button" data-s="2">Wigs by colour</button></div>
     <label>Your WhatsApp message<textarea id="paste" placeholder="Paste your price list here…"></textarea></label>
     <button class="btn" id="read" type="button">Read my list</button>
     <div id="res" class="found"></div>
     <div class="ok" id="ok" role="status"></div>
+    <hr style="border:0;border-top:1px solid var(--line);width:100%;margin:8px 0">
+    <div>
+      <h2>Or add one product</h2>
+      <p class="note" style="margin:6px 0 0">Good for one item, a service, or anything you sell without a price list.</p>
+    </div>
+    <label>Product name<input id="sn" placeholder="e.g. HP EliteBook 840 G8"></label>
+    <div class="row2">
+      <label>Price (K)<input id="sp" type="number" min="0" inputmode="numeric" placeholder="Leave empty for Ask for price"></label>
+      <label>Category<select id="sc"></select></label>
+    </div>
+    <label>Description<textarea id="sd" rows="3" style="min-height:90px" placeholder="Size, condition, colours, delivery…"></textarea></label>
+    <label>Photos<input id="sf" type="file" accept="image/*" multiple></label>
+    <button class="btn gold" id="sadd" type="button">Add product</button>
   </div>
 </section>
 
@@ -203,6 +218,9 @@ const S=u=>/^p-/.test(u)?STORE+u:u;
 const IM=(u,alt,extra)=>`<img src="${S(u)}" data-l="${/^p-/.test(u)?u:""}" alt="${alt}" ${extra||""} onerror="if(this.dataset.l){this.src=this.dataset.l;this.dataset.l=''}else{this.style.visibility='hidden'}">`;
 const IMG={mjCurls:"p-mjCurls.jpg",mjCurls2:"p-mjCurls2.jpg",mjStraight:"p-mjStraight.jpg",hamLogo:"p-hamLogo.jpg",sab12pro:"p-sab12pro.jpg",sab11:"p-sab11.jpg",sabxr:"p-sabxr.jpg",sab14:"p-sab14.jpg",sab12:"p-sab12.jpg",sabLogo:"p-sabLogo.jpg",loansAgs:"p-loansAgs.jpg",bags:"p-bags.jpg",speaker:"p-speaker.jpg",speakerFull:"p-speakerFull.jpg",academic:"p-academic.jpg",loansSteven:"p-loansSteven.jpg"};
 const SELLERS={
+"g-products":{n:"G-Products and Services",a:"Main campus",loc:"by New Rez, opposite the School of Engineering, near the small gate to Kalingalinga · delivers across the country",dl:true,v:false,r:[0,0],j:"Dec 2026",rep:"",wa:"260972500209",logo:"gp-logo.jpg",about:"Laptops, phones, smart watches, earbuds, speakers, power banks, storage, RAM and chargers. Also key cutting, FNB eWallet and BillMaster payments, and Airtel, MTN and Zamtel mobile money deposits and withdrawals at their Kalingalinga branch. Open Sunday to Thursday 06:00 to 24:00, Friday 06:00 to 18:00, Saturday 18:00 to 24:00. Delivers across the country. Call 0972 500 209."},
+"ready-set-hire":{n:"Ready Set Hire",a:"Online",loc:"online, delivered on WhatsApp or email",dl:false,v:false,r:[0,0],j:"Dec 2026",rep:"",wa:"260972467641",about:"Professional CVs and cover letters. Submit your details, pay, and receive your CV within 24 to 48 hours. Samples at readysethire4031.netlify.app. Also on 0764 085 505."},
+"campus-credit":{n:"Campus Credit Solutions (CCS)",a:"Off-campus",loc:"Lusaka",dl:false,v:false,r:[0,0],j:"Dec 2026",rep:"",wa:"260975344172",about:"Laptops, desktop computers and collateral-based loans. Call or WhatsApp 0975 344 172 or 0976 493 098."},
 "mj-wigs":{n:"MJ Wigs",a:"Main campus",loc:"at UNZA",dl:false,v:false,r:[0,0],j:"Dec 2026",rep:"",wa:"260974610000",about:"Spanish curls and bone straight in many colours. Special orders for colours not in stock. Call or text 0974 610 000 or 0975 001 508. Delivery is not free."},
 "hamtedy":{n:"Harmtedy Investment Limited",logo:IMG.hamLogo,a:"Off-campus",loc:"Protea Complex Shop 17, Cha Cha Cha Rd, Lusaka town · also Kitwe and Kabwe",dl:true,v:false,r:[0,0],j:"Dec 2026",rep:"",wa:"260960108064",about:"Laptops for students and engineers. Free delivery on campus, and delivery to all parts of Zambia. Shops in Lusaka (Protea Complex, Shop 17), Kitwe (Corner Stone Mall, Shop 17) and Kabwe (Mulungushi University student centre)."},
 "sabanta":{n:"Sabanta Limited",a:"Main campus",loc:"mobile, at UNZA",dl:true,v:false,r:[0,0],j:"Dec 2026",rep:"",wa:"260961548019",logo:IMG.sabLogo,about:"iPhones with swap and top-up. Free delivery within UNZA campus, nearby areas and Town Centre."},
@@ -257,6 +275,35 @@ let P=[
 {name:"Business proposals and company profiles",cat:"services",seller:"steven-elite",desc:"We Write Smart Academic Services: business proposal writing, company profiles, and professional copywriting and content.",opts:O("Business proposal=0,Company profile=0,Copywriting and content=0")},
 {name:"Change of car ownership assistance",cat:"services",seller:"steven-elite",desc:"Help with the paperwork and process to change a vehicle's ownership.",opts:O("Per vehicle=0")},
 {name:"Scholarship and SOP writing support",cat:"services",seller:"steven-elite",desc:"We Write Smart Academic Services: help with scholarship and grant applications and statements of purpose (SOP).",opts:O("Per application=0")},
+{name:"Samsung Galaxy A05s 128GB",cat:"phones",seller:"g-products",img:["gp-a05s.jpg"],desc:"6.7 inch Full HD screen, 4GB RAM, 128GB storage, unlocked.",opts:O("Each=3350"),cond:"New",det:["4GB RAM","128GB","6.7 inch","Unlocked"]},
+{name:"Samsung Galaxy A04e 32GB",cat:"phones",seller:"g-products",img:["gp-a04e.jpg"],desc:"6.5 inch screen, dual rear camera 13 + 2 MP, 5 MP selfie camera.",opts:O("Each=2350"),cond:"New",det:["4GB RAM","32GB","6.5 inch"]},
+{name:"Smart watches",cat:"tech",seller:"g-products",img:["gp-watch2.jpg","gp-watch1.jpg"],desc:"2.09 inch touchscreen, Bluetooth calling, wireless charging, sports and health modes. Works with Android and iPhone.",opts:O("KT8 Ultra Max=300,T900 Ultra=250"),cond:"New",det:["Bluetooth calling","Wireless charging"]},
+{name:"Wireless earbuds",cat:"tech",seller:"g-products",img:["gp-buds1.jpg","gp-buds2.jpg"],desc:"True wireless earbuds for Android and iPhone. The F9 models have a digital display and a charging case that doubles as a power bank.",opts:O("TWS F9-5=200,F9 Pro 3=200,F9 Pro+=200,Sivia Si.13=150"),cond:"New",det:["Android and iPhone","Built-in mic"]},
+{name:"Pro-style wireless earbuds",cat:"tech",seller:"g-products",img:["gp-probuds.jpg"],desc:"In-ear wireless earbuds with a charging case. Ask the seller which generation suits your phone.",opts:O("Gen 1 style=280,Gen 2 style=300,Gen 2 Type-C=350,Gen 3 style=300"),cond:"New"},
+{name:"Flash disks and memory cards",cat:"tech",seller:"g-products",img:["gp-flash.jpg"],desc:"Flash disks and micro SD memory cards from 2GB to 128GB.",opts:O("Memory card 2GB=45,Memory card 4GB=55,Memory card 8GB=70,Memory card 16GB=85,Memory card 32GB=115,Memory card 64GB=140,Memory card 128GB=210,Flash disk 4GB=60,Flash disk 8GB=75,Flash disk 16GB=90,Flash disk 32GB=120,Flash disk 64GB=150,Flash disk 128GB=210"),cond:"New"},
+{name:"Laptop hard drives",cat:"tech",seller:"g-products",img:["gp-hdd.jpg"],desc:"2.5 inch SATA laptop hard drives.",opts:O("250GB=200,320GB=300,500GB=400,1TB=600")},
+{name:"Computer mouse",cat:"tech",seller:"g-products",img:["gp-mouse1.jpg","gp-mouse2.jpg"],desc:"2.4GHz wireless mouse, or a wired optical mouse.",opts:O("Wireless=75,Wired=60,Wired basic=50"),cond:"New"},
+{name:"Type-C fast charger for iPhone",cat:"tech",seller:"g-products",img:["gp-charger.jpg"],desc:"Type-C to Type-C and Type-C to iPhone. Buy the full charger, or just the head or the cable.",opts:O("Full charger=150,Charger head=100,Cable=50"),cond:"New"},
+{name:"Laptop chargers and power cables",cat:"tech",seller:"g-products",img:["gp-laptopcharger.jpg"],desc:"AC adapters (power packs) for laptops, and power cables. Tell the seller your laptop model.",opts:O("Power pack=200,Power cable=50")},
+{name:"Top plugs and adaptors",cat:"tech",seller:"g-products",img:["gp-plug.jpg","gp-adaptor.jpg"],desc:"13A 3-pin fused top plug, or a 3-way universal plug adaptor.",opts:O("13A top plug=30,3-way adaptor=30"),cond:"New"},
+{name:"Key cutting",cat:"services",seller:"g-products",img:["gp-keys.jpg"],desc:"Copies of household, mortise and vehicle keys. Ask the seller for the price of your key.",opts:O("Household key=0,Mortise key=0,Vehicle key=0")},
+{name:"Dell laptop Core i3",cat:"tech",seller:"g-products",img:["gp-dell2.jpg","gp-dell.jpg"],desc:"Dell laptop for work and study, about 4 hours of battery life. Reduced from K4,500.",opts:O("Each=3500"),det:["Core i3","8GB RAM","500GB storage"]},
+{name:"Button phones",cat:"phones",seller:"g-products",img:["gp-nokia.jpg","gp-kgtel.jpg","gp-samhe.jpg","gp-calus.jpg"],desc:"Small keypad phones with long-lasting batteries. The Nokia 106 is dual SIM with FM radio and a micro SD slot.",opts:O("Nokia 106=250,KGTEL K2171=200,SAMHE S2173=200,Calus D301=200"),cond:"New",det:["Long battery life"]},
+{name:"Bluetooth speakers",cat:"tech",seller:"g-products",img:["gp-spk4.jpg","gp-spk1.jpg","gp-spk2.jpg","gp-spk3.jpg"],desc:"Calus S69 Pro with an 8000mAh battery. Calus S69 with RGB lights, Type-C charging and about 12 hours of play. Calus smart speaker. A compact speaker with a built-in mic and up to 10 hours of play.",opts:O("Calus S69 Pro=550,Calus S69=500,Calus smart speaker=450,Compact speaker with mic=250"),cond:"New"},
+{name:"Power banks",cat:"tech",seller:"g-products",img:["gp-pb4.jpg","gp-pb1.jpg","gp-pb2.jpg","gp-pb3.jpg"],desc:"Calus power banks from 10,000 to 60,000mAh, and BUKU power banks that charge from the sun or from a socket. Type-C and micro USB in, USB-A and Type-C out. Some models have built-in cables for iPhone, Type-C and micro USB.",opts:O("Calus 60000mAh=1000,Calus 40000mAh=800,Calus 30000mAh=550,Calus 20000mAh=400,Calus 10000mAh=250,Solar 20000mAh=450,Solar 10000mAh with cables=300,BUKU 10000mAh=350"),cond:"New",det:["10,000 to 60,000mAh"]},
+{name:"Lenovo ThinkPad",cat:"tech",seller:"g-products",img:["gp-thinkpad.jpg"],desc:"Durable ThinkPad for work and study, about 5 hours of battery life.",opts:O("Each=2700"),det:["4GB RAM","320GB HDD"]},
+{name:"67W fast charger",cat:"tech",seller:"g-products",img:["gp-mango.jpg"],desc:"Mango PD 67W wall charger with a Type-C cable. Fast-charges phones and Type-C laptops.",opts:O("Each=150"),cond:"New",det:["67W PD","Type-C cable included"]},
+{name:"Game controllers",cat:"tech",seller:"g-products",img:["gp-pad.jpg"],desc:"Wireless game controllers. Ask the seller about compatibility with your console or PC.",opts:O("PS4-compatible=380,Xbox 360-compatible=500"),cond:"New"},
+{name:"Laptop RAM and SSDs",cat:"tech",seller:"g-products",img:["gp-ram.jpg"],desc:"Upgrade your laptop's memory and storage. Tell the seller your laptop model so they give you the right type.",opts:O("4GB PC3=350,4GB PC3L=350,8GB PC3=600,8GB PC3L=600,4GB PC4=500,8GB DDR4=900,16GB DDR4=1700,16GB PC4=1850,256GB SSD=900,512GB SSD=1400,1TB SSD=2300")},
+{name:"Laptop batteries",cat:"tech",seller:"g-products",img:["gp-pcbattery.jpg"],desc:"Replacement laptop batteries. Tell the seller your laptop model.",opts:O("Each=650"),cond:"New"},
+{name:"Keyboards",cat:"tech",seller:"g-products",img:["gp-keyboard.jpg"],desc:"Full-size 104-key keyboards with a number pad, plug and play for PC or laptop. Wired and wireless available; ask which model is which price.",opts:O("K250 model=250,K300 model=300"),cond:"New"},
+{name:"Earbud cases",cat:"tech",seller:"g-products",img:["gp-podcase.jpg"],desc:"Protective cases for earbud charging cases, in many colours.",opts:O("Rubber=50,Silicone=60"),cond:"New"},
+{name:"AA and AAA batteries",cat:"tech",seller:"g-products",img:["gp-aa.jpg"],desc:"Heavy-duty batteries for remotes, clocks and gadgets.",opts:O("AAA=3,AA=5"),cond:"New"},
+{name:"Lenovo ThinkPad T470s Touchscreen",cat:"tech",seller:"campus-credit",img:["ccs-t470s.jpg","ccs-t470s-box.jpg"],desc:"Touchscreen ThinkPad (10-point touch) with Windows 11. The seller says it is new in its original sealed box. Price negotiable.",opts:O("Each=5500"),det:["Core i5 6th gen","8GB RAM","256GB SSD","Touchscreen"]},
+{name:"All-in-one desktop computer",cat:"tech",seller:"campus-credit",img:["ccs-aio.jpg"],desc:"Touchscreen all-in-one PC with keyboard and mouse, Windows 11 Pro. Good for office, home or business. Reduced from K5,000.",opts:O("Each=3900"),det:["Core i3 8th gen","8GB DDR4","1TB storage","Touchscreen"]},
+{name:"Dell Latitude E4310",cat:"tech",seller:"campus-credit",img:["ccs-e4310.jpg"],desc:"Windows 10 Pro. Reduced from K2,200, negotiable. First come, first served.",opts:O("Each=1900"),cond:"Used",det:["Core i5","4GB RAM"]},
+{name:"Collateral-based loans",cat:"loans",seller:"campus-credit",img:["ccs-loans.jpg"],pl:"Ask for amount",loan:[[1,10],[2,18],[3,28],[4,38]],desc:"Fast collateral-based loans. Ask the lender what collateral they accept and the maximum amount."},
+{name:"Professional CV writing",cat:"services",seller:"ready-set-hire",img:["rsh-cv.jpg"],desc:"A professional CV tailored to you, delivered in 24 to 48 hours. Express CVs are done within 12 hours. Free revisions within 7 days.",opts:O("Standard CV=70,Express CV (12 hours)=100,Cover letter=50,CV + cover letter=120,Additional edits=10"),det:["24 to 48 hours","Free revisions for 7 days"]},
 {name:"Fritters (10 pieces)",cat:"food",seller:"mama-bupe",desc:"Warm, sold from 17:00.",opts:O("10 pieces=10")},
 {name:"Chicken and chips",cat:"food",seller:"mama-bupe",desc:"With salad.",opts:O("Quarter=45,Half=80")},
 {name:"Sneakers",cat:"fashion",seller:"chishimba-kicks",desc:"White, sizes 38 to 45.",opts:O("Any size=350"),cond:"New"},
@@ -456,25 +503,41 @@ $("#read").onclick=()=>{
   if(r.free)$("#fdl").checked=true;
   $("#ok").style.display="none";
   if(!found.length){$("#res").innerHTML=`<div class="note">No prices found. Each product needs a price, like "32GB: K115" or "Earphones K60".</div>`;return}
-  $("#res").innerHTML=`<h3>Found ${found.length} product${found.length>1?"s":""}${r.free?" · free delivery spotted":""}</h3><p class="note" style="margin:0">Fix any names, untick anything wrong, then add them.</p>`+found.map((p,i)=>`<div class="it"><input type="checkbox" checked data-k="${i}" aria-label="Include"><div class="f"><input type="text" data-n="${i}" value="${esc(p.name)}" aria-label="Product name"><div><select data-c="${i}" aria-label="Category">${CATS.map(c=>`<option value="${c[0]}"${c[0]===p.cat?" selected":""}>${c[1]}</option>`).join("")}</select></div><div class="opts">${p.opts.map(o=>`<span class="opt">${esc(o[0])} · K${o[1].toLocaleString()}</span>`).join("")}</div><label class="note" style="font-weight:600">Photos (optional)<input type="file" accept="image/*" multiple data-f="${i}"></label></div></div>`).join("")+`<button class="btn gold" id="add" type="button">Add to my shop</button>`;
+  $("#res").innerHTML=`<h3>Found ${found.length} product${found.length>1?"s":""}${r.free?" · free delivery spotted":""}</h3><p class="note" style="margin:0">Fix any names, untick anything wrong, then add them.</p>`+found.map((p,i)=>`<div class="it"><input type="checkbox" checked data-k="${i}" aria-label="Include"><div class="f"><input type="text" data-n="${i}" value="${esc(p.name)}" aria-label="Product name"><div><select data-c="${i}" aria-label="Category">${CATS.map(c=>`<option value="${c[0]}"${c[0]===p.cat?" selected":""}>${c[1]}</option>`).join("")}</select></div><div class="opts">${p.opts.map(o=>`<span class="opt">${esc(o[0])} · K${o[1].toLocaleString()}</span>`).join("")}</div><label class="note" style="font-weight:600">Add photos for this product<input type="file" accept="image/*" multiple data-f="${i}"></label></div></div>`).join("")+`<button class="btn gold" id="add" type="button">Add to my shop</button>`;
   $("#add").onclick=addAll;
 };
-function addAll(){
+const waNum=v=>{let d=(v||"").replace(/\D/g,"");if(d.startsWith("0"))d="260"+d.slice(1);if(d.length===9)d="260"+d;return d.length>=12?d:""};
+function getShop(){
   const name=$("#fs").value.trim()||"My Shop";
   const slug=name.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"my-shop";
-  SELLERS[slug]={n:name,a:$("#fa").value,dl:$("#fdl").checked,v:false,r:[0,0],j:"Dec 2026",rep:"",about:"New seller on Campus Mall."};
+  SELLERS[slug]=Object.assign(SELLERS[slug]||{v:false,r:[0,0],j:"Dec 2026",rep:"",about:"New seller on Campus Mall."},{n:name,a:$("#fa").value,dl:$("#fdl").checked,wa:waNum($("#fwa").value)});
+  return slug;
+}
+function shopDone(slug,n){
+  const ok=$("#ok");ok.style.display="block";
+  ok.innerHTML=`Added ${n} product${n===1?"":"s"}. Your shop link would be <b>campusmall.co.zm/unza/${esc(slug)}</b>.${SELLERS[slug].wa?"":" <b>Add your WhatsApp number</b> so buyers can order."} <button class="lnk" id="see" type="button">See your shop</button>`;
+  $("#see").onclick=()=>{sel=slug;cat="";onlyDl=false;drawCats();go("shop");render();scrollTo(0,0)};
+  render();ok.scrollIntoView({block:"nearest"});
+}
+function addAll(){
+  const slug=getShop();
   let n=0;
   found.forEach((p,i)=>{
     if(!document.querySelector(`[data-k="${i}"]`).checked)return;
     P.unshift({id:nid++,name:document.querySelector(`[data-n="${i}"]`).value.trim()||p.name,cat:document.querySelector(`[data-c="${i}"]`).value,seller:slug,desc:"Added from a pasted price list.",opts:p.opts,img:[...(document.querySelector(`[data-f="${i}"]`).files||[])].map(f=>URL.createObjectURL(f))});n++;
   });
   $("#res").innerHTML="";
-  const ok=$("#ok");ok.style.display="block";
-  ok.innerHTML=`Added ${n} product${n===1?"":"s"}. Your shop link would be <b>campusmall.co.zm/unza/${esc(slug)}</b>. <button class="lnk" id="see" type="button">See your shop</button>`;
-  $("#see").onclick=()=>{sel=slug;cat="";onlyDl=false;drawCats();go("shop");render();scrollTo(0,0)};
-  render();
+  shopDone(slug,n);
 }
 
+$("#sc").innerHTML=CATS.map(c=>`<option value="${c[0]}">${c[1]}</option>`).join("");
+$("#sadd").onclick=()=>{
+  const nm=$("#sn").value.trim();if(!nm){$("#sn").focus();return}
+  const slug=getShop(),pr=Math.max(0,parseInt($("#sp").value)||0);
+  P.unshift({id:nid++,name:nm,cat:$("#sc").value,seller:slug,desc:$("#sd").value.trim()||"No description yet.",opts:[["Each",pr]],img:[...($("#sf").files||[])].map(f=>URL.createObjectURL(f))});
+  $("#sn").value="";$("#sp").value="";$("#sd").value="";$("#sf").value="";
+  shopDone(slug,1);
+};
 drawCats();render();
 }
 /* installable app */
