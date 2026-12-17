@@ -178,6 +178,7 @@ h1,h2,h3{line-height:1.1;margin:0;text-wrap:balance}
 
 
 <style>
+body.lock{overflow:hidden}.sheet{overscroll-behavior:contain}
 .scrim{position:fixed;inset:0;background:#0008;display:none;z-index:10;align-items:flex-end;justify-content:center}
 .scrim.on{display:flex}
 .sheet{background:var(--card);width:min(560px,100%);border-radius:18px 18px 0 0;max-height:92vh;overflow:auto;padding-bottom:calc(16px + env(safe-area-inset-bottom))}
@@ -349,7 +350,7 @@ function render(){
   const sh=$("#sh");
   if(sel){const s=SELLERS[sel];sh.classList.add("on");
     sh.innerHTML=`<div class="av">${s.logo?IM(s.logo,`${esc(s.n)} logo`):esc(s.n[0])}</div><div><h3>${esc(s.n)}</h3><div class="meta">${s.v?"✓ Verified · ":""}${rt(s)} · Joined ${esc(s.j)}${s.rep?" · Replies in about "+esc(s.rep):""}</div><div class="meta">${esc(at(s))} · ${esc(s.about)}</div><div class="link">Shareable link: campusmall.co.zm/unza/${esc(sel)}</div></div><button id="back" type="button">All sellers</button>`;
-    $("#back").onclick=()=>{sel="";render()};
+    $("#back").onclick=()=>{if(history.state&&history.state.v)history.back();else{sel="";render()}};
   }else sh.classList.remove("on");
   const C=[],seen={};
   for(const p of L){if(p.g&&!sel){if(seen[p.g]){seen[p.g].push(p);continue}seen[p.g]=[p];C.push({g:p.g,list:seen[p.g]})}else C.push({list:[p]})}
@@ -371,13 +372,13 @@ function open(id){
     $("#wan").insertAdjacentHTML("afterend",`<a class="lnk" href="https://wa.me/260779644100?text=${encodeURIComponent("Report on Campus Mall: "+s.n+", \""+p.name+"\". Reason: ")}" target="_blank" rel="noopener">Report this seller</a>`);
     $("#x").onclick=close;
     const ops=$("#ops");if(ops)ops.onclick=e=>{const b=e.target.closest("button");if(b){oi=+b.dataset.i;draw()}};
-    $("#gs").onclick=()=>{sel=p.seller;close();go("shop");render();scrollTo(0,0)};
+    $("#gs").onclick=()=>{sel=p.seller;hide();history.replaceState({v:1},"");go("shop");render();scrollTo(0,0)};
     $("#stars").onclick=e=>{const b=e.target.closest("button");if(!b||rated)return;const n=+b.dataset.n;rated=true;s.r[0]+=n;s.r[1]++;
       document.querySelectorAll("#stars button").forEach(x=>x.classList.toggle("on",+x.dataset.n<=n));
       $("#rn").textContent=`Thanks! ${s.n} is now ${rt(s)}.`;render()};
     $("#wa").onclick=async()=>{$("#rate").hidden=false;if(s.wa)return;try{await navigator.clipboard.writeText(msg);$("#wan").textContent="Demo: message copied. The live version opens WhatsApp with it."}catch(e){$("#wan").textContent="Demo only: the live version opens WhatsApp with this message."}};
   };
-  draw();$("#scrim").classList.add("on");
+  draw();showSheet();
 }
 function openGroup(g){
   let sort="price";
@@ -388,9 +389,13 @@ function openGroup(g){
     $("#srt").onclick=e=>{const b=e.target.closest("button");if(b){sort=b.dataset.s;draw()}};
     document.querySelector(".cmp").onclick=e=>{const b=e.target.closest(".row");if(b)open(+b.dataset.id)};
   };
-  draw();$("#scrim").classList.add("on");
+  draw();showSheet();
 }
-function close(){$("#scrim").classList.remove("on")}
+// Back button: opening a sheet adds a history step, so Back closes the sheet instead of the app
+function showSheet(){if(!$("#scrim").classList.contains("on"))history.pushState({sheet:1},"");$("#scrim").classList.add("on");document.body.classList.add("lock")}
+function hide(){$("#scrim").classList.remove("on");document.body.classList.remove("lock")}
+function close(){if(history.state&&history.state.sheet)history.back();else hide()}
+addEventListener("popstate",()=>{if($("#scrim").classList.contains("on")){hide();return}if(sel){sel="";render();return}go("shop")});
 $("#scrim").onclick=e=>{if(e.target.id==="scrim")close()};
 addEventListener("keydown",e=>{if(e.key==="Escape")close()});
 
@@ -399,7 +404,7 @@ function go(v){
   document.querySelectorAll(".view").forEach(x=>x.classList.toggle("on",x.id==="v-"+v));
   $("#sbox").style.display=v==="shop"?"flex":"none";
 }
-document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>go(b.dataset.v));
+document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{if(b.dataset.v==="sell")history.pushState({v:1},"");go(b.dataset.v)});
 $("#grid").onclick=e=>{const b=e.target.closest(".p");if(!b)return;if(b.dataset.g)openGroup(b.dataset.g);else open(+b.dataset.id)};
 $("#q").oninput=render;$("#area").onchange=render;
 
@@ -521,7 +526,7 @@ function getShop(){
 function shopDone(slug,n){
   const ok=$("#ok");ok.style.display="block";
   ok.innerHTML=`Added ${n} product${n===1?"":"s"}. Your shop link would be <b>campusmall.co.zm/unza/${esc(slug)}</b>.${SELLERS[slug].wa?"":" <b>Add your WhatsApp number</b> so buyers can order."} <button class="lnk" id="see" type="button">See your shop</button>`;
-  $("#see").onclick=()=>{sel=slug;cat="";onlyDl=false;drawCats();go("shop");render();scrollTo(0,0)};
+  $("#see").onclick=()=>{history.pushState({v:1},"");sel=slug;cat="";onlyDl=false;drawCats();go("shop");render();scrollTo(0,0)};
   render();ok.scrollIntoView({block:"nearest"});
 }
 function addAll(){
