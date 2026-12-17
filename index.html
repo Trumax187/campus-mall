@@ -64,7 +64,7 @@ h1,h2,h3{line-height:1.1;margin:0;text-wrap:balance}
         <option>Hostels</option><option>Main campus</option><option>Ridgeway</option><option>Off-campus</option>
       </select>
     </div>
-    <div class="demo">Demo: MJ Wigs, Harmtedy, Sabanta, Steven Elite, AGS Finance and Ms. Muzhoka are real shops. Other sellers are sample data.</div>
+   <div class="demo">Every shop here is a real campus seller. Order directly on WhatsApp.</div>
   <div class="inst" id="inst"><span id="instTxt"><b>Get the Campus Mall app.</b> Install it on your phone for quick search.</span><button class="btn" id="instBtn" type="button">Install app</button></div>
 
   </div>
@@ -322,6 +322,9 @@ let P=[
 {name:"EEE past papers bundle",cat:"books",seller:"notes-hub",desc:"Second year, last 5 years.",opts:O("Bundle=50")}
 ].map((p,i)=>({...p,id:i,opts:p.opts||p.loan.map(l=>[l[0]+(l[0]>1?" weeks":" week"),0])}));
 let nid=P.length;
+                       // Hide sample shops: every real seller has a WhatsApp number
+for (const k in SELLERS) if (!SELLERS[k].wa) delete SELLERS[k];
+P = P.filter(p => SELLERS[p.seller]); 
 
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
