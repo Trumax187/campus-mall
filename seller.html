@@ -64,7 +64,8 @@ input[type=checkbox]{display:inline;width:auto;margin:0 8px 0 0}
 // The service_role / secret key in this file.
 const SB_URL = "https://zpmwnopgeyhflhxtaqcq.supabase.co";
 const SB_KEY = "sb_publishable_HF8JMiT7LPlK2MpJo_06jA_fLEupUUt";
-const AREAS = ["Hostels", "Main campus", "Ridgeway", "Off-campus", "Online"];
+// Broad area, used only for the "All areas" filter in the mall. [value saved in database, what sellers see]
+const AREAS = [["Main campus", "On campus"], ["Off-campus", "Off campus"], ["Online", "Online or delivery only"]];
 const MAX_PHOTOS = 3;
 
 const sb = supabase.createClient(SB_URL, SB_KEY);
@@ -183,8 +184,9 @@ function viewCreateShop() {
     <p class="note">Hi ${esc(profile?.full_name || user.email)}. Tell buyers about your shop. We check every new shop before it goes live.</p>
     <form id="f">
       <label>Shop name<input id="name" required maxlength="60" placeholder="e.g. G Tech Supplies"></label>
-      <label>Area<select id="area">${AREAS.map((a) => `<option>${a}</option>`).join("")}</select></label>
-      <label>Exact location (optional)<input id="loc" placeholder="e.g. Africa Hostel, room 12"></label>
+      <label>Where can buyers find you?<input id="loc" required maxlength="80" placeholder="e.g. October Hostel, room 14"></label>
+      <p class="note" style="margin:2px 0 0">Type it the way students say it: hostel and room, faculty, shop name or street.</p>
+      <label>On campus or off campus?<select id="area">${AREAS.map(([v, t]) => `<option value="${v}">${t}</option>`).join("")}</select></label>
       <label>WhatsApp number for orders<input id="wa" type="tel" required placeholder="0977 123 456"></label>
       <label>About your shop (optional)<textarea id="about" rows="3" maxlength="400"></textarea></label>
       <label class="chk"><input type="checkbox" id="dl">Free delivery on campus</label>
@@ -211,7 +213,7 @@ function viewCreateShop() {
       // 4a. Create the shop row. The database sets status = 'pending' by itself.
       const { data: s, error } = await sb.from("sellers").insert({
         owner_id: user.id, slug: makeSlug($("#name").value), name: $("#name").value.trim(),
-        area: $("#area").value, location: $("#loc").value.trim() || null, about: $("#about").value.trim() || null,
+        area: $("#area").value, location: $("#loc").value.trim(), about: $("#about").value.trim() || null,
         whatsapp: wa, free_delivery: $("#dl").checked, accepts_cash: $("#cash").checked, accepts_mobile_money: $("#mm").checked,
       }).select().single();
       if (error) throw error;
@@ -253,7 +255,7 @@ async function viewDashboard() {
   <div class="card">
     <div class="row" style="justify-content:space-between"><h2>${esc(shop.name)}</h2><span class="badge ${shop.status}">${shop.status === "imported" ? "live" : shop.status}</span></div>
     <p class="note">${STATUS[shop.status]}</p>
-    <p class="note">${esc(shop.area)}${shop.location ? " · " + esc(shop.location) : ""} · WhatsApp ${esc(shop.whatsapp || "not set")}</p>
+    <p class="note">${shop.location ? esc(shop.location) + " · " : ""}${esc((AREAS.find((a) => a[0] === shop.area) || [, shop.area])[1].split(" (")[0])} · WhatsApp ${esc(shop.whatsapp || "not set")}</p>
     <button class="btn" id="add">+ Add a product</button>
   </div>
   <div class="card">
