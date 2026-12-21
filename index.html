@@ -567,5 +567,41 @@ if(!standalone&&/iphone|ipad/i.test(navigator.userAgent)){txt.innerHTML="<b>Get 
 try{if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(e){}
 }
 </script>
+<!-- WELCOME SCREEN: shown on the first visit only. Buyers skip straight to the shops; sellers go to sign up. -->
+<div id="welcome" hidden>
+  <div class="wl-box">
+    <div class="logo"><svg width="38" height="38" viewBox="0 0 120 120" aria-hidden="true"><rect x="14.0" y="18" width="18.6" height="24" fill="#ffffff"/><circle cx="23.2" cy="42" r="9.2" fill="#ffffff"/><rect x="32.4" y="18" width="18.6" height="24" fill="#f2b705"/><circle cx="41.6" cy="42" r="9.2" fill="#f2b705"/><rect x="50.8" y="18" width="18.6" height="24" fill="#ffffff"/><circle cx="60.0" cy="42" r="9.2" fill="#ffffff"/><rect x="69.2" y="18" width="18.6" height="24" fill="#f2b705"/><circle cx="78.4" cy="42" r="9.2" fill="#f2b705"/><rect x="87.6" y="18" width="18.6" height="24" fill="#ffffff"/><circle cx="96.8" cy="42" r="9.2" fill="#ffffff"/><rect x="22" y="50" width="8" height="40" rx="2" fill="#ffffff"/><rect x="90" y="50" width="8" height="40" rx="2" fill="#ffffff"/><path d="M48 60v12a12 12 0 0 0 24 0V60" fill="none" stroke="#f2b705" stroke-width="8" stroke-linecap="round"/><rect x="14" y="90" width="92" height="14" rx="4" fill="#ffffff"/></svg><span><b>Campus</b> <em>Mall</em></span><small class="camp">UNZA</small></div>
+    <h1>Welcome to Campus Mall</h1>
+    <p>Every campus seller in one place. What would you like to do?</p>
+    <button id="wl-buy" class="wl-btn"><b>I want to buy</b><span>Browse shops and order on WhatsApp. No account needed.</span></button>
+    <button id="wl-sell" class="wl-btn alt"><b>I want to sell</b><span>Create a free seller account and list your products.</span></button>
+    <p class="wl-note">You can switch any time: tap Sell at the bottom of the mall.</p>
+  </div>
+</div>
+<style>
+#welcome{position:fixed;inset:0;z-index:200;background:var(--g);color:#fff;display:flex;align-items:center;justify-content:center;padding:24px}
+#welcome[hidden]{display:none}
+.wl-box{width:100%;max-width:420px}
+.wl-box h1{font-size:28px;margin:22px 0 6px}.wl-box p{margin:0 0 20px;opacity:.9}
+.wl-btn{display:block;width:100%;text-align:left;margin:0 0 12px;padding:16px 18px;border:0;border-radius:16px;background:#fff;color:#122018;cursor:pointer}
+.wl-btn b{display:block;font-size:19px}.wl-btn span{font-size:14px;color:#5b6b61}
+.wl-btn.alt{background:var(--gold)}.wl-btn.alt span{color:#3d2f00}
+.wl-note{font-size:13px;opacity:.75!important;margin-top:8px!important}
+</style>
+<script>
+(function () {
+  // Remember the choice on this phone, so the welcome screen appears only once
+  const KEY = "cm_welcome_done";
+  let seen = false;
+  try { seen = localStorage.getItem(KEY) === "1"; } catch (e) {}
+  if (seen) return;
+  const w = document.getElementById("welcome");
+  const done = () => { try { localStorage.setItem(KEY, "1"); } catch (e) {} };
+  w.hidden = false;
+  document.body.classList.add("lock");
+  document.getElementById("wl-buy").onclick = () => { done(); w.hidden = true; document.body.classList.remove("lock"); };
+  document.getElementById("wl-sell").onclick = () => { done(); location.href = "seller.html"; };
+})();
+</script>
 </body>
 </html>
