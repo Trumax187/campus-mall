@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Campus Mall UNZA</title>
+<meta name="description" content="Goods and services from UNZA campus sellers. Order straight on WhatsApp.">
+<!-- The preview card WhatsApp shows when someone shares the link -->
+<meta property="og:title" content="Campus Mall UNZA">
+<meta property="og:description" content="Phones, food, hair, laundry, printing and more from campus sellers. Order on WhatsApp.">
+<meta property="og:image" content="https://trumax187.github.io/campus-mall/icon-512.png">
+<meta property="og:url" content="https://trumax187.github.io/campus-mall/">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0d5c36">
 <link rel="icon" type="image/png" href="icon-192.png">
@@ -137,34 +143,9 @@ h1,h2,h3{line-height:1.1;margin:0;text-wrap:balance}
       <a href="seller.html" style="display:inline-block;background:var(--g);color:#fff;font-weight:800;padding:10px 16px;border-radius:12px;text-decoration:none">Seller login or sign up</a>
     </div>
     <div>
-      <h2>Paste your price list</h2>
-      <p class="note" style="margin:6px 0 0">Copy the message you already post in WhatsApp groups and paste it here. Campus Mall turns it into products with sizes and prices. Check them, then add them to your shop.</p>
+      <h2>How it works</h2>
+      <p style="margin:6px 0 0"><b>1.</b> Create a free account and your shop.<br><b>2.</b> Send a photo of your ID. Only our admins see it.<br><b>3.</b> Paste the price list you already post in WhatsApp groups, or add products with photos.<br><b>4.</b> Once approved, buyers order from you on WhatsApp.</p>
     </div>
-    <div class="row2">
-      <label>Shop name<input id="fs" placeholder="e.g. G Tech Supplies"></label>
-      <label>Where buyers find you<select id="fa"><option>Hostels</option><option>Main campus</option><option>Ridgeway</option><option>Off-campus</option></select></label>
-    </div>
-    <label>Your WhatsApp number (buyers' orders come here)<input id="fwa" type="tel" inputmode="tel" placeholder="e.g. 0971 234 567"></label>
-    <label class="chk"><input type="checkbox" id="fdl"> I deliver free on campus</label>
-    <div class="ok" style="display:block">You can add products two ways: <b>paste your WhatsApp price list</b> below, or <b>add one product</b> with photos further down. <span class="note">Demo: shops you add here only show on this phone until the live version.</span></div>
-    <div class="samples"><span class="note">Try a sample list:</span><button class="btn ghost" type="button" data-s="0">Memory cards and flash disks</button><button class="btn ghost" type="button" data-s="1">Earphones and cables</button><button class="btn ghost" type="button" data-s="2">Wigs by colour</button></div>
-    <label>Your WhatsApp message<textarea id="paste" placeholder="Paste your price list here…"></textarea></label>
-    <button class="btn" id="read" type="button">Read my list</button>
-    <div id="res" class="found"></div>
-    <div class="ok" id="ok" role="status"></div>
-    <hr style="border:0;border-top:1px solid var(--line);width:100%;margin:8px 0">
-    <div>
-      <h2>Or add one product</h2>
-      <p class="note" style="margin:6px 0 0">Good for one item, a service, or anything you sell without a price list.</p>
-    </div>
-    <label>Product name<input id="sn" placeholder="e.g. HP EliteBook 840 G8"></label>
-    <div class="row2">
-      <label>Price (K)<input id="sp" type="number" min="0" inputmode="numeric" placeholder="Leave empty for Ask for price"></label>
-      <label>Category<select id="sc"></select></label>
-    </div>
-    <label>Description<textarea id="sd" rows="3" style="min-height:90px" placeholder="Size, condition, colours, delivery…"></textarea></label>
-    <label>Photos<input id="sf" type="file" accept="image/*" multiple></label>
-    <button class="btn gold" id="sadd" type="button">Add product</button>
   </div>
 </section>
 
@@ -244,7 +225,7 @@ const SELLERS={
 "notes-hub":{n:"Notes Hub",a:"Ridgeway",dl:false,v:false,r:[27,6],j:"Sep 2026",rep:"2 hours",about:"Printed past papers and neat lecture notes."}};
 const fmt=v=>v?"K"+v.toLocaleString():"Ask for price";
 const at=s=>s.a+(s.loc?" · "+s.loc:"");
-const rt=s=>s.r[1]?"★ "+(s.r[0]/s.r[1]).toFixed(1)+" ("+s.r[1]+")":"New seller";
+const rt=s=>"New seller"; // star ratings come back in v2, when they are saved in the database
 const avg=s=>s.r[1]?s.r[0]/s.r[1]:0;
 const O=s=>s.split(",").map(x=>{const[a,b]=x.split("=");return[a.trim(),+b]});
 let P=[
@@ -354,7 +335,8 @@ function render(){
     return(!cat||p.cat===cat)&&(!sel||p.seller===sel)&&(!ar||s.a===ar)&&(!onlyDl||s.dl)&&(!q||q.split(/\s+/).every(w=>hay.includes(w)))});
   const sh=$("#sh");
   if(sel){const s=SELLERS[sel];sh.classList.add("on");
-    sh.innerHTML=`<div class="av">${s.logo?IM(s.logo,`${esc(s.n)} logo`):esc(s.n[0])}</div><div><h3>${esc(s.n)}</h3><div class="meta">${s.v?"✓ Verified · ":""}${rt(s)} · Joined ${esc(s.j)}${s.rep?" · Replies in about "+esc(s.rep):""}</div><div class="meta">${esc(at(s))} · ${esc(s.about)}</div><div class="link">Shareable link: campusmall.co.zm/unza/${esc(sel)}</div></div><button id="back" type="button">All sellers</button>`;
+    sh.innerHTML=`<div class="av">${s.logo?IM(s.logo,`${esc(s.n)} logo`):esc(s.n[0])}</div><div><h3>${esc(s.n)}</h3><div class="meta">${s.v?"✓ Verified · ":""}${rt(s)} · Joined ${esc(s.j)}${s.rep?" · Replies in about "+esc(s.rep):""}</div><div class="meta">${esc(at(s))} · ${esc(s.about)}</div><button class="lnk" id="shr" type="button">Share this shop</button></div><button id="back" type="button">All sellers</button>`;
+    $("#shr").onclick=()=>shareShop(sel);
     $("#back").onclick=()=>{if(history.state&&history.state.v)history.back();else{sel="";render()}};
   }else sh.classList.remove("on");
   const C=[],seen={};
@@ -367,21 +349,18 @@ function render(){
 }
 
 function open(id){
-  const p=P.find(x=>x.id===id),s=SELLERS[p.seller];let oi=0,rated=false;
+  const p=P.find(x=>x.id===id),s=SELLERS[p.seller];let oi=0;
   const draw=()=>{
     const o=p.opts[oi];
     const msg=p.loan?`Hi ${s.n}, I saw your loans on Campus Mall. I'm interested in a ${p.loan[oi][0]}-week loan. What collateral and documents do you need?`:`Hi ${s.n}, I saw "${p.name}"${p.opts.length>1?" ("+o[0]+")":""}${o[1]?" for K"+o[1].toLocaleString():""} on Campus Mall. ${o[1]?"Is it available?":"How much is it?"} I'm at ________.`;
     const tags=[p.cond,...(p.det||[]),s.dl?"Free delivery on campus":""].filter(Boolean);
-    $("#sheet").innerHTML=`<button class="x" id="x" aria-label="Close">×</button>${gallery(p)}<div class="sb"><h2>${esc(p.name)}</h2><span class="price">${p.pl?esc(p.pl):fmt(o[1])}</span>${tags.length?`<div class="ch" style="gap:6px">${tags.map(t=>`<span class="tag${t.startsWith("Free")?" gold":""}">${esc(t)}</span>`).join("")}</div>`:""}${p.opts.length>1?`<div><div class="meta" style="margin-bottom:6px">Choose an option</div><div class="ch" id="ops">${p.opts.map((x,i)=>`<button type="button" data-i="${i}" class="${i===oi?"on":""}">${esc(x[0])}<small>${p.loan?p.loan[i][1]+"% · repay K"+(1000*(1+p.loan[i][1]/100)).toLocaleString()+" per K1,000":fmt(x[1])}</small></button>`).join("")}</div></div>`:""}<p style="margin:0">${esc(p.desc)}</p>${p.loan?`<div class="msg"><b>Borrow carefully.</b> On a ${p.loan[oi][0]}-week loan you repay K${(1000*(1+p.loan[oi][1]/100)).toLocaleString()} for every K1,000. Ask if the lender is licensed by the Bank of Zambia, get the terms and what happens to your collateral in writing, and only borrow what you can repay on time.</div>`:""}<div class="meta">${s.logo?IM(s.logo,"",'style="width:22px;height:22px;border-radius:50%;vertical-align:middle;margin-inline-end:6px"'):""}Sold by <button class="lnk" id="gs">${esc(s.n)}</button>${s.v?' <span class="tag">✓ Verified</span>':""} · ${rt(s)} · ${esc(at(s))}${s.rep?" · replies in about "+esc(s.rep):""}</div><div class="msg"><b>Message that will be sent:</b><br>${esc(msg)}</div>${s.wa?`<a class="btn" id="wa" style="text-align:center;text-decoration:none" href="https://wa.me/${s.wa}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">Order on WhatsApp</a><div class="note" id="wan">Opens a WhatsApp chat with ${esc(s.n)}, with this message already typed.</div>`:`<button class="btn" id="wa">Order on WhatsApp</button><div class="note" id="wan">Sample seller: in the live version this opens a WhatsApp chat with them.</div>`}<div class="rate" id="rate" hidden><b>Got your item? Rate ${esc(s.n)}</b><div class="stars" id="stars">${[1,2,3,4,5].map(n=>`<button type="button" data-n="${n}" aria-label="${n} star${n>1?"s":""}">★</button>`).join("")}</div><div class="note" id="rn">Only buyers who tapped Order can rate, so ratings come from real buyers.</div></div></div>`;
+    $("#sheet").innerHTML=`<button class="x" id="x" aria-label="Close">×</button>${gallery(p)}<div class="sb"><h2>${esc(p.name)}</h2><span class="price">${p.pl?esc(p.pl):fmt(o[1])}</span>${tags.length?`<div class="ch" style="gap:6px">${tags.map(t=>`<span class="tag${t.startsWith("Free")?" gold":""}">${esc(t)}</span>`).join("")}</div>`:""}${p.opts.length>1?`<div><div class="meta" style="margin-bottom:6px">Choose an option</div><div class="ch" id="ops">${p.opts.map((x,i)=>`<button type="button" data-i="${i}" class="${i===oi?"on":""}">${esc(x[0])}<small>${p.loan?p.loan[i][1]+"% · repay K"+(1000*(1+p.loan[i][1]/100)).toLocaleString()+" per K1,000":fmt(x[1])}</small></button>`).join("")}</div></div>`:""}<p style="margin:0">${esc(p.desc)}</p>${p.loan?`<div class="msg"><b>Borrow carefully.</b> On a ${p.loan[oi][0]}-week loan you repay K${(1000*(1+p.loan[oi][1]/100)).toLocaleString()} for every K1,000. Ask if the lender is licensed by the Bank of Zambia, get the terms and what happens to your collateral in writing, and only borrow what you can repay on time.</div>`:""}<div class="meta">${s.logo?IM(s.logo,"",'style="width:22px;height:22px;border-radius:50%;vertical-align:middle;margin-inline-end:6px"'):""}Sold by <button class="lnk" id="gs">${esc(s.n)}</button>${s.v?' <span class="tag">✓ Verified</span>':""} · ${rt(s)} · ${esc(at(s))}${s.rep?" · replies in about "+esc(s.rep):""}</div><div class="msg"><b>Message that will be sent:</b><br>${esc(msg)}</div>${s.wa?`<a class="btn" id="wa" style="text-align:center;text-decoration:none" href="https://wa.me/${s.wa}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">Order on WhatsApp</a><div class="note" id="wan">Opens a WhatsApp chat with ${esc(s.n)}, with this message already typed.</div>`:`<button class="btn" id="wa">Order on WhatsApp</button><div class="note" id="wan">Sample seller: in the live version this opens a WhatsApp chat with them.</div>`}</div>`;
     $("#wa").insertAdjacentHTML("beforebegin",'<div class="note"><b>Stay safe:</b> pay only when you receive the item, and meet in a public place on campus.</div>');
     $("#wan").insertAdjacentHTML("afterend",`<a class="lnk" href="https://wa.me/260779644100?text=${encodeURIComponent("Report on Campus Mall: "+s.n+", \""+p.name+"\". Reason: ")}" target="_blank" rel="noopener">Report this seller</a>`);
     $("#x").onclick=close;
     const ops=$("#ops");if(ops)ops.onclick=e=>{const b=e.target.closest("button");if(b){oi=+b.dataset.i;draw()}};
     $("#gs").onclick=()=>{sel=p.seller;hide();history.replaceState({v:1},"");go("shop");render();scrollTo(0,0)};
-    $("#stars").onclick=e=>{const b=e.target.closest("button");if(!b||rated)return;const n=+b.dataset.n;rated=true;s.r[0]+=n;s.r[1]++;
-      document.querySelectorAll("#stars button").forEach(x=>x.classList.toggle("on",+x.dataset.n<=n));
-      $("#rn").textContent=`Thanks! ${s.n} is now ${rt(s)}.`;render()};
-    $("#wa").onclick=async()=>{$("#rate").hidden=false;if(s.wa)return;try{await navigator.clipboard.writeText(msg);$("#wan").textContent="Demo: message copied. The live version opens WhatsApp with it."}catch(e){$("#wan").textContent="Demo only: the live version opens WhatsApp with this message."}};
+    $("#wa").onclick=async()=>{if(s.wa){countTap(p,p.opts[oi]);return}try{await navigator.clipboard.writeText(msg);$("#wan").textContent="Demo: message copied. The live version opens WhatsApp with it."}catch(e){$("#wan").textContent="Demo only: the live version opens WhatsApp with this message."}};
   };
   draw();showSheet();
 }
@@ -413,147 +392,43 @@ document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{if(b.dataset
 $("#grid").onclick=e=>{const b=e.target.closest(".p");if(!b)return;if(b.dataset.g)openGroup(b.dataset.g);else open(+b.dataset.id)};
 $("#q").oninput=render;$("#area").onchange=render;
 
-/* ---- price list reader ---- */
-const SAMPLES=[
-`PRICES REDUCED!!!
-QUICK & FREE DELIVERY IN SCHOOL!!!
-
->> Memory Cards
-2GB  : K45
-4GB  : K55
-8GB  : K70
-16GB:  K85
-32GB: K115
-64GB: K140
-128GB : 210
-
->> Flash disks
-4GB   : K60
-8GB   : K75
-16GB : K90
-32GB : K120
-64GB : K150
-
->> Hard-drives
-250GB : K200
-500GB : K400
-
-Call or text: 0970 000 000`,
-`HURRY WHILE STOCKS LAST
-EARPHONE FOR ANDROID
-✓ AKG B5 —K50
-✓ MANGO 02 —K40
-✓ ORAIMO STRONG BASS —K65
-✓ STEREO WITH MIC - K60
-✓ HEADPHONES K35
-
-TYPE C DATA CABLES
-✓ SIVIA TYPE C —K50
-✓ 60W C TO TYPE C - K60
-✓ FAST CHARGING 4 IN 1 K65
-
-Air pods k150,k190 and k250
-Free delivery within campus`,
-`SPANISH CURLS AVAILABLE:
-33: K45
-1B: K45
-27: K45
-99j: K45
-613: K50
-B29: k55
-1B/30: K55
-C14: K65
-
-BONE STRAIGHT:
-B29: @ k60
-1B: @ k45
-C14: @ k65
-
-The recommended number for a full head is 4.
-Call or text: 0970 000 000`];
-document.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{$("#paste").value=SAMPLES[+b.dataset.s];if(!$("#fs").value)$("#fs").value=["G Tech Supplies","Sound Plug UNZA","Curl Queen Wigs"][+b.dataset.s];$("#res").innerHTML="";$("#ok").style.display="none"});
-
-const KW=[["loans",/\bloans?\b|interest|collateral/],["phones",/iphone\s?\d|galaxy|tecno|\bitel\b|\bphones?\b/],["tech",/memory|flash|hard|earphone|headphone|headset|cable|charger|airpod|air pod|adapter|power bank|usb|speaker/],["beauty",/wig|curl|braid|straight|hair|nail|lash/],["food",/cake|cupcake|food|chips|fritter|snack|juice|chicken/],["services",/print|cv|laundry|repair|room|rent|typing|cover letter/],["fashion",/shoe|sneaker|hoodie|dress|shirt|jean|bag/],["books",/book|notes|paper|pen|envelope|stationer/]];
-const guess=t=>{t=t.toLowerCase();for(const[c,r]of KW)if(r.test(t))return c;return"tech"};
-const title=t=>t===t.toUpperCase()&&/[A-Z]{3}/.test(t)?t.toLowerCase().replace(/\b[a-z]/g,m=>m.toUpperCase()).replace(/\b(\d+)(gb|tb|mb|w)\b/gi,(m,a,b)=>a+b.toUpperCase()).replace(/\b([a-z]?\d+[a-z]?)\b/gi,m=>m.toUpperCase()):t;
-const variantLike=l=>/^\d+\s*(gb|tb|mb|w|ways?)?$/i.test(l)||/^[a-z]?\d+[a-z]?(\/\w+)?$/i.test(l)||l.length<=4;
-
-function parse(text){
-  const groups=[];let cur=null,free=false;
-  for(let raw of text.split(/\n/)){
-    let line=raw.replace(/\+?\d[\d\s]{8,}\d/g,"").replace(/^[^\p{L}\p{N}]+/u,"").replace(/[!*]+/g,"").trim();
-    if(!line)continue;
-    if(/free\s+delivery/i.test(line))free=true;
-    if(/\b(call|text|whatsapp|inbox|contact|location)\b/i.test(line))continue;
-    let prices=[...line.matchAll(/\bk\s?(\d[\d,]*)/gi)];
-    if(!prices.length){const m=line.match(/[:@\-—–]\s*(\d[\d,]*)\s*$/);if(m)prices=[Object.assign(m,{index:m.index})]}
-    if(!prices.length){
-      if(line.length<=40&&!/[.?]$/.test(line)){cur={h:title(line.replace(/[:]+$/,"").replace(/\s+(available|in stock|for sale)$/i,"").trim()),items:[]};groups.push(cur)}
-      continue;
-    }
-    const label=line.slice(0,prices[0].index).replace(/[\s:@\-—–]+$/,"").trim();
-    const vals=prices.map(m=>parseInt(m[1].replace(/,/g,""))).filter(n=>n>0);
-    if(!vals.length)continue;
-    if(!cur){cur={h:"",items:[]};groups.push(cur)}
-    cur.items.push({label:title(label),vals});
+/* ---- live shops from the database ----
+   Sellers who sign up on seller.html are saved in Supabase. This asks the database for
+   approved shops and adds them to the same SELLERS and P lists used above.
+   The key is the PUBLISHABLE one: the database only lets visitors see approved shops. */
+const DB="https://zpmwnopgeyhflhxtaqcq.supabase.co",KEY="sb_publishable_HF8JMiT7LPlK2MpJo_06jA_fLEupUUt";
+async function loadLive(){
+  const q="select=id,name,description,condition,details,compare_group,category_id,product_options(label,price,position),product_images(path,position),sellers!inner(id,slug,name,area,location,about,whatsapp,free_delivery,status,created_at)"
+    +"&sellers.status=eq.verified&is_sold=eq.false&in_stock=eq.true&order=created_at.desc";
+  const r=await fetch(DB+"/rest/v1/products?"+q,{headers:{apikey:KEY}});
+  if(!r.ok)throw new Error("database "+r.status);
+  const by=(a,b)=>a.position-b.position,fresh=[];
+  for(const d of await r.json()){
+    const s=d.sellers;if(!s||!s.whatsapp||!d.product_options.length)continue;
+    SELLERS[s.slug]=SELLERS[s.slug]||{n:s.name,a:s.area,loc:s.location||"",dl:s.free_delivery,v:true,r:[0,0],rep:"",wa:s.whatsapp,about:s.about||"",
+      j:new Date(s.created_at).toLocaleDateString("en-GB",{month:"short",year:"numeric"})};
+    fresh.push({id:nid++,dbId:d.id,dbShop:s.id,name:d.name,cat:d.category_id,seller:s.slug,desc:d.description||"",cond:d.condition||"",det:d.details||[],g:d.compare_group||undefined,
+      opts:d.product_options.sort(by).map(o=>[o.label,Number(o.price)||0]),
+      img:d.product_images.sort(by).map(x=>DB+"/storage/v1/object/public/listing-images/"+x.path)});
   }
-  const out=[];
-  for(const g of groups){
-    if(!g.items.length)continue;
-    const vl=g.items.filter(i=>i.vals.length===1&&variantLike(i.label)).length;
-    if(g.h&&g.items.length>=2&&vl/g.items.length>=.7){
-      out.push({name:g.h,opts:g.items.map(i=>[i.label||"Option",i.vals[0]])});
-    }else for(const i of g.items){
-      const nm=i.label||g.h||"Product";
-      out.push({name:nm,opts:i.vals.length>1?i.vals.map(v=>["K"+v,v]):[[g.h&&!variantLike(nm)?"Standard":nm,i.vals[0]]],ctx:g.h});
-    }
-  }
-  out.forEach(p=>p.cat=guess(p.name+" "+(p.ctx||"")));
-  return{items:out,free};
+  P=fresh.concat(P);
 }
-
-let found=[];
-$("#read").onclick=()=>{
-  const r=parse($("#paste").value);found=r.items;
-  if(r.free)$("#fdl").checked=true;
-  $("#ok").style.display="none";
-  if(!found.length){$("#res").innerHTML=`<div class="note">No prices found. Each product needs a price, like "32GB: K115" or "Earphones K60".</div>`;return}
-  $("#res").innerHTML=`<h3>Found ${found.length} product${found.length>1?"s":""}${r.free?" · free delivery spotted":""}</h3><p class="note" style="margin:0">Fix any names, untick anything wrong, then add them.</p>`+found.map((p,i)=>`<div class="it"><input type="checkbox" checked data-k="${i}" aria-label="Include"><div class="f"><input type="text" data-n="${i}" value="${esc(p.name)}" aria-label="Product name"><div><select data-c="${i}" aria-label="Category">${CATS.map(c=>`<option value="${c[0]}"${c[0]===p.cat?" selected":""}>${c[1]}</option>`).join("")}</select></div><div class="opts">${p.opts.map(o=>`<span class="opt">${esc(o[0])} · K${o[1].toLocaleString()}</span>`).join("")}</div><label class="note" style="font-weight:600">Add photos for this product<input type="file" accept="image/*" multiple data-f="${i}"></label></div></div>`).join("")+`<button class="btn gold" id="add" type="button">Add to my shop</button>`;
-  $("#add").onclick=addAll;
-};
-const waNum=v=>{let d=(v||"").replace(/\D/g,"");if(d.startsWith("0"))d="260"+d.slice(1);if(d.length===9)d="260"+d;return d.length>=12?d:""};
-function getShop(){
-  const name=$("#fs").value.trim()||"My Shop";
-  const slug=name.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"my-shop";
-  SELLERS[slug]=Object.assign(SELLERS[slug]||{v:false,r:[0,0],j:"Dec 2026",rep:"",about:"New seller on Campus Mall."},{n:name,a:$("#fa").value,dl:$("#fdl").checked,wa:waNum($("#fwa").value)});
-  return slug;
+// Count a tap on "Order on WhatsApp" (no buyer details). Needs migration 004; if it fails, ordering still works.
+function countTap(p,o){if(p.dbShop)fetch(DB+"/rest/v1/order_taps",{method:"POST",keepalive:true,headers:{apikey:KEY,"Content-Type":"application/json",Prefer:"return=minimal"},body:JSON.stringify({seller_id:p.dbShop,product_id:p.dbId,option_label:o[0]})}).catch(()=>{})}
+/* ---- shop links: campus-mall/?shop=g-products opens that shop directly ---- */
+const shopUrl=k=>location.origin+location.pathname+"?shop="+encodeURIComponent(k);
+const wanted=new URLSearchParams(location.search).get("shop");window.fromShopLink=!!wanted;
+function openWanted(){if(wanted&&SELLERS[wanted]&&!sel){history.replaceState(null,"",location.pathname);history.pushState({v:1},"");sel=wanted;render();return true}}
+async function shareShop(k){
+  const s=SELLERS[k],url=shopUrl(k);
+  try{if(navigator.share)await navigator.share({title:s.n,text:s.n+" is on Campus Mall",url});
+    else{await navigator.clipboard.writeText(url);$("#shr").textContent="Link copied"}}
+  catch(e){if(e.name!=="AbortError")prompt("Copy this link:",url)}
 }
-function shopDone(slug,n){
-  const ok=$("#ok");ok.style.display="block";
-  ok.innerHTML=`Added ${n} product${n===1?"":"s"}. Your shop link would be <b>campusmall.co.zm/unza/${esc(slug)}</b>.${SELLERS[slug].wa?"":" <b>Add your WhatsApp number</b> so buyers can order."} <button class="lnk" id="see" type="button">See your shop</button>`;
-  $("#see").onclick=()=>{history.pushState({v:1},"");sel=slug;cat="";onlyDl=false;drawCats();go("shop");render();scrollTo(0,0)};
-  render();ok.scrollIntoView({block:"nearest"});
-}
-function addAll(){
-  const slug=getShop();
-  let n=0;
-  found.forEach((p,i)=>{
-    if(!document.querySelector(`[data-k="${i}"]`).checked)return;
-    P.unshift({id:nid++,name:document.querySelector(`[data-n="${i}"]`).value.trim()||p.name,cat:document.querySelector(`[data-c="${i}"]`).value,seller:slug,desc:"Added from a pasted price list.",opts:p.opts,img:[...(document.querySelector(`[data-f="${i}"]`).files||[])].map(f=>URL.createObjectURL(f))});n++;
-  });
-  $("#res").innerHTML="";
-  shopDone(slug,n);
-}
-
-$("#sc").innerHTML=CATS.map(c=>`<option value="${c[0]}">${c[1]}</option>`).join("");
-$("#sadd").onclick=()=>{
-  const nm=$("#sn").value.trim();if(!nm){$("#sn").focus();return}
-  const slug=getShop(),pr=Math.max(0,parseInt($("#sp").value)||0);
-  P.unshift({id:nid++,name:nm,cat:$("#sc").value,seller:slug,desc:$("#sd").value.trim()||"No description yet.",opts:[["Each",pr]],img:[...($("#sf").files||[])].map(f=>URL.createObjectURL(f))});
-  $("#sn").value="";$("#sp").value="";$("#sd").value="";$("#sf").value="";
-  shopDone(slug,1);
-};
-drawCats();render();
+let opened=openWanted();
+// If the database can't be reached, the shops above still show
+loadLive().then(()=>{render();if(!opened)openWanted()}).catch(e=>console.warn("Live shops not loaded:",e.message));
+drawCats();if(!sel)render();
 }
 /* installable app */
 {
@@ -641,7 +516,8 @@ try{if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serv
   const KEY = "cm_welcome_done";
   let seen = false;
   try { seen = localStorage.getItem(KEY) === "1"; } catch (e) {}
-  if (seen && !location.search.includes("welcome")) return; // add ?welcome to the link to see it again // add ?welcome to the link to see it again
+  if (window.fromShopLink) return; // came from a shop link: show the shop, not the welcome
+  if (seen && !location.search.includes("welcome")) return; // add ?welcome to the link to see it again
 
   const w = document.getElementById("welcome");
   // Real data from the mall when available, otherwise a small sample

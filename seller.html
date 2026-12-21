@@ -45,7 +45,7 @@ input[type=checkbox]{display:inline;width:auto;margin:0 8px 0 0}
 .tabs button[aria-pressed=true]{background:var(--g);color:#fff;border-color:var(--g)}
 </style>
 <!-- Supabase's JavaScript library: lets this page log people in and read/write the database -->
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
 </head>
 <body>
 <div class="bar"><a href="./">Campus Mall · Seller account</a></div>
@@ -61,13 +61,15 @@ input[type=checkbox]{display:inline;width:auto;margin:0 8px 0 0}
 
 // ---------- 1. SETTINGS ----------
 // The URL and the PUBLISHABLE key (they are meant to be public).
-// The service_role / secret key in this file.
+// NEVER put the service_role / secret key in this file.
 const SB_URL = "https://zpmwnopgeyhflhxtaqcq.supabase.co";
 const SB_KEY = "sb_publishable_HF8JMiT7LPlK2MpJo_06jA_fLEupUUt";
 // Broad area, used only for the "All areas" filter in the mall. [value saved in database, what sellers see]
 const AREAS = [["Main campus", "On campus"], ["Off-campus", "Off campus"], ["Online", "Online or delivery only"]];
 const MAX_PHOTOS = 3;
 
+// Did the person arrive from a "reset password" email? Check BEFORE Supabase cleans the link.
+let resetting = /type=recovery/.test(location.hash);
 const sb = supabase.createClient(SB_URL, SB_KEY);
 let user = null, profile = null, shop = null, cats = [];
 
@@ -118,6 +120,7 @@ function friendly(err) {
   if (/already registered/i.test(m)) return "That email already has an account. Log in instead.";
   if (/Password should be/i.test(m)) return "Password must be at least 8 characters.";
   if (/rate limit/i.test(m)) return "Too many tries. Wait a few minutes and try again.";
+  if (/failed to fetch|network|load failed/i.test(m)) return "The network dropped. Check your data and try again. Nothing you typed is lost.";
   if (/whatsapp/i.test(m)) return "WhatsApp number must look like 0977 123 456.";
   return m;
 }
@@ -168,6 +171,7 @@ function viewAuth(mode = "login") {
       } else if (mode === "reset") {
         const { error } = await sb.auth.updateUser({ password: $("#pw").value });
         if (error) throw error;
+        resetting = false;
         say(out, "Password saved.");
         setTimeout(load, 800);
       }
@@ -177,6 +181,41 @@ function viewAuth(mode = "login") {
 }
 
 // ---------- 4. CREATE A SHOP + ID CHECK ----------
+const ID_FIELDS = `
+      <h3 style="margin-top:20px">Verify it's you</h3>
+      <p class="note">Upload a photo of your student ID (or NRC if you're not a student). Only Campus Mall admins can see it, and it's deleted after we check it.</p>
+      <label>ID type<select id="idt"><option value="student_id">Student ID</option><option value="other_id">NRC or other ID</option></select></label>
+      <label>Photo of your ID<input id="idf" type="file" accept="image/*" required></label>`;
+
+// Upload the ID photo into the PRIVATE bucket, in a folder named after the user, then record it
+async function sendId(sellerId) {
+  const blob = await compress($("#idf").files[0], 1400);
+  const path = `${user.id}/id-${Date.now()}.jpg`;
+  const up = await sb.storage.from("seller-ids").upload(path, blob, { contentType: "image/jpeg" });
+  if (up.error) throw up.error;
+  const v = await sb.from("seller_verifications").insert({ seller_id: sellerId, id_type: $("#idt").value, document_path: path });
+  if (v.error) throw v.error;
+}
+
+// The shop was saved but the ID never arrived (network dropped): ask for the ID only
+function viewSendId() {
+  show(`
+  <div class="card">
+    <h2>One step left: your ID</h2>
+    <p class="note">${esc(shop.name)} is saved. We can't approve it until we have your ID photo.</p>
+    <form id="f">${ID_FIELDS}<button class="btn" id="go">Send my ID</button></form>
+    <div id="out"></div>
+  </div>
+  <button class="btn alt" id="lo">Log out</button>`);
+  $("#lo").onclick = logout;
+  $("#f").onsubmit = async (e) => {
+    e.preventDefault();
+    $("#go").disabled = true; say($("#out"), "Uploading your ID…");
+    try { await sendId(shop.id); load(); }
+    catch (err) { say($("#out"), friendly(err), true); $("#go").disabled = false; }
+  };
+}
+
 function viewCreateShop() {
   show(`
   <div class="card">
@@ -192,10 +231,7 @@ function viewCreateShop() {
       <label class="chk"><input type="checkbox" id="dl">Free delivery on campus</label>
       <label class="chk"><input type="checkbox" id="cash" checked>I accept cash</label>
       <label class="chk"><input type="checkbox" id="mm">I accept mobile money</label>
-      <h3 style="margin-top:20px">Verify it's you</h3>
-      <p class="note">Upload a photo of your student ID (or NRC if you're not a student). Only Campus Mall admins can see it, and it's deleted after we check it.</p>
-      <label>ID type<select id="idt"><option value="student_id">Student ID</option><option value="other_id">NRC or other ID</option></select></label>
-      <label>Photo of your ID<input id="idf" type="file" accept="image/*" required></label>
+      ${ID_FIELDS}
       <button class="btn" id="go">Submit for approval</button>
     </form>
     <div id="out"></div>
@@ -210,21 +246,19 @@ function viewCreateShop() {
     if (!wa) return say(out, "WhatsApp number must look like 0977 123 456.", true);
     go.disabled = true; say(out, "Saving your shop…");
     try {
-      // 4a. Create the shop row. The database sets status = 'pending' by itself.
+      // 4a. Create the shop row, once. The database sets status = 'pending' by itself.
+      if (!shop) {
       const { data: s, error } = await sb.from("sellers").insert({
         owner_id: user.id, slug: makeSlug($("#name").value), name: $("#name").value.trim(),
         area: $("#area").value, location: $("#loc").value.trim(), about: $("#about").value.trim() || null,
         whatsapp: wa, free_delivery: $("#dl").checked, accepts_cash: $("#cash").checked, accepts_mobile_money: $("#mm").checked,
       }).select().single();
       if (error) throw error;
-      // 4b. Upload the ID photo into the PRIVATE bucket, in a folder named after the user
+      shop = s;
+      }
+      // 4b. Send the ID photo. If this fails, tapping Submit again only retries this part.
       say(out, "Uploading your ID…");
-      const blob = await compress($("#idf").files[0], 1400);
-      const path = `${user.id}/id-${Date.now()}.jpg`;
-      const up = await sb.storage.from("seller-ids").upload(path, blob, { contentType: "image/jpeg" });
-      if (up.error) throw up.error;
-      const v = await sb.from("seller_verifications").insert({ seller_id: s.id, id_type: $("#idt").value, document_path: path });
-      if (v.error) throw v.error;
+      await sendId(shop.id);
       load();
     } catch (err) { say(out, friendly(err), true); go.disabled = false; }
   };
@@ -250,6 +284,7 @@ async function viewDashboard() {
   };
   const thumb = (p) => { const i = (p.product_images || []).sort((a, b) => a.position - b.position)[0]; return i ? `<img src="${esc(imgUrl(i.path))}" alt="">` : `<img alt="">`; };
 
+  const live = shop.status === "verified" || shop.status === "imported";
   show(`
   ${profile?.role === "super_admin" ? `<button class="btn alt" id="adm" style="margin:0 0 14px">Admin: approve sellers</button>` : ""}
   <div class="card">
@@ -257,6 +292,8 @@ async function viewDashboard() {
     <p class="note">${STATUS[shop.status]}</p>
     <p class="note">${shop.location ? esc(shop.location) + " · " : ""}${esc((AREAS.find((a) => a[0] === shop.area) || [, shop.area])[1].split(" (")[0])} · WhatsApp ${esc(shop.whatsapp || "not set")}</p>
     <button class="btn" id="add">+ Add a product</button>
+    <button class="btn alt" id="bulk" style="margin-top:8px">Paste my WhatsApp price list</button>
+    ${live ? `<button class="btn alt" id="share" style="margin-top:8px">Share my shop link</button>` : ""}
   </div>
   <div class="card">
     <h3>Your products (${items.length})</h3>
@@ -275,6 +312,14 @@ async function viewDashboard() {
 
   $("#lo").onclick = logout;
   $("#add").onclick = viewAddProduct;
+  $("#bulk").onclick = viewPasteList;
+  if (live) $("#share").onclick = async () => {
+    const url = new URL("./?shop=" + shop.slug, location.href).href;
+    try {
+      if (navigator.share) await navigator.share({ title: shop.name, text: `${shop.name} is on Campus Mall`, url });
+      else { await navigator.clipboard.writeText(url); say($("#out"), "Link copied: " + url); }
+    } catch (e) { if (e.name !== "AbortError") say($("#out"), "Your shop link: " + url); }
+  };
   if ($("#adm")) $("#adm").onclick = viewAdmin;
   // Each button changes one product, then reloads the list
   app.querySelectorAll("[data-stock]").forEach((c) => (c.onchange = () => update(c.dataset.stock, { in_stock: c.checked })));
@@ -283,6 +328,9 @@ async function viewDashboard() {
     if (!confirm("Delete this product? This can't be undone.")) return;
     const { error } = await sb.from("products").delete().eq("id", b.dataset.del);
     if (error) return say($("#out"), friendly(error), true);
+    // Remove its photos too, so they don't fill up our storage
+    const paths = (items.find((p) => p.id === b.dataset.del)?.product_images || []).map((i) => i.path);
+    if (paths.length) await sb.storage.from("listing-images").remove(paths);
     viewDashboard();
   }));
 }
@@ -324,6 +372,8 @@ function viewAddProduct() {
   addRow("Standard");
   $("#more").onclick = () => addRow();
 
+  // Remember what is already saved, so tapping Save again after a network drop never makes a copy
+  let savedId = null, optsSaved = false, photosDone = 0;
   $("#f").onsubmit = async (e) => {
     e.preventDefault();
     const go = $("#go"), out = $("#out");
@@ -336,25 +386,129 @@ function viewAddProduct() {
     go.disabled = true; say(out, "Saving…");
     try {
       // 5a. The product itself
-      const { data: p, error } = await sb.from("products").insert({
-        seller_id: shop.id, category_id: $("#cat").value, name: $("#name").value.trim(),
+      const row = {
+        category_id: $("#cat").value, name: $("#name").value.trim(),
         description: $("#desc").value.trim() || null, condition: $("#cond").value || null,
-      }).select("id").single();
-      if (error) throw error;
+      };
+      if (!savedId) {
+        const { data: p, error } = await sb.from("products").insert({ seller_id: shop.id, ...row }).select("id").single();
+        if (error) throw error;
+        savedId = p.id;
+      } else {
+        const { error } = await sb.from("products").update(row).eq("id", savedId);
+        if (error) throw error;
+      }
       // 5b. Its options (sizes / colours) with prices
-      const o = await sb.from("product_options").insert(opts.map((x) => ({ ...x, product_id: p.id })));
-      if (o.error) throw o.error;
+      if (!optsSaved) {
+        const o = await sb.from("product_options").insert(opts.map((x) => ({ ...x, product_id: savedId })));
+        if (o.error) throw o.error;
+        optsSaved = true;
+      }
       // 5c. Photos: shrink, upload to the public bucket, then record where they are
-      for (let i = 0; i < files.length; i++) {
+      for (let i = photosDone; i < files.length; i++) {
         say(out, `Uploading photo ${i + 1} of ${files.length}…`);
-        const path = `${user.id}/${p.id}/${i}.jpg`;
+        const path = `${user.id}/${savedId}/${i}.jpg`;
         const up = await sb.storage.from("listing-images").upload(path, await compress(files[i]), { contentType: "image/jpeg", upsert: true });
         if (up.error) throw up.error;
-        const im = await sb.from("product_images").insert({ product_id: p.id, path, position: i });
+        const im = await sb.from("product_images").insert({ product_id: savedId, path, position: i });
         if (im.error) throw im.error;
+        photosDone = i + 1;
       }
       viewDashboard();
     } catch (err) { say(out, friendly(err), true); go.disabled = false; }
+  };
+}
+
+// ---------- 5b. PASTE A WHATSAPP PRICE LIST ----------
+// Turns the message a seller already posts in groups into products. parse() reads the text.
+const KW=[["loans",/\bloans?\b|interest|collateral/],["phones",/iphone\s?\d|galaxy|tecno|\bitel\b|\bphones?\b/],["tech",/memory|flash|hard|earphone|headphone|headset|cable|charger|airpod|air pod|adapter|power bank|usb|speaker/],["beauty",/wig|curl|braid|straight|hair|nail|lash/],["food",/cake|cupcake|food|chips|fritter|snack|juice|chicken/],["services",/print|cv|laundry|repair|room|rent|typing|cover letter/],["fashion",/shoe|sneaker|hoodie|dress|shirt|jean|bag/],["books",/book|notes|paper|pen|envelope|stationer/]];
+const guess=t=>{t=t.toLowerCase();for(const[c,r]of KW)if(r.test(t))return c;return"tech"};
+const title=t=>t===t.toUpperCase()&&/[A-Z]{3}/.test(t)?t.toLowerCase().replace(/\b[a-z]/g,m=>m.toUpperCase()).replace(/\b(\d+)(gb|tb|mb|w)\b/gi,(m,a,b)=>a+b.toUpperCase()).replace(/\b([a-z]?\d+[a-z]?)\b/gi,m=>m.toUpperCase()):t;
+const variantLike=l=>/^\d+\s*(gb|tb|mb|w|ways?)?$/i.test(l)||/^[a-z]?\d+[a-z]?(\/\w+)?$/i.test(l)||l.length<=4;
+
+function parse(text){
+  const groups=[];let cur=null,free=false,gap=false;
+  for(let raw of text.split(/\n/)){
+    let line=raw.replace(/\+?\d[\d\s]{8,}\d/g,"").replace(/^[^\p{L}\p{N}]+/u,"").replace(/[!*]+/g,"").trim();
+    if(!line){gap=true;continue}
+    if(/free\s+delivery/i.test(line))free=true;
+    if(/\b(call|text|whatsapp|inbox|contact|location)\b/i.test(line))continue;
+    let prices=[...line.matchAll(/\bk\s?(\d[\d,]*)/gi)];
+    if(!prices.length){const m=line.match(/[:@\-—–]\s*(\d[\d,]*)\s*$/);if(m)prices=[Object.assign(m,{index:m.index})]}
+    if(!prices.length){
+      if(line.length<=40&&!/[.?]$/.test(line)){cur={h:title(line.replace(/[:]+$/,"").replace(/\s+(available|in stock|for sale)$/i,"").trim()),items:[]};groups.push(cur)}
+      continue;
+    }
+    const label=line.slice(0,prices[0].index).replace(/[\s:@\-—–]+$/,"").trim();
+    const vals=prices.map(m=>parseInt(m[1].replace(/,/g,""))).filter(n=>n>0);
+    if(!vals.length)continue;
+    // After an empty line, "Earphones K60" is a new product, but "64GB K140" still belongs to the list above
+    if(!cur||(gap&&cur.items.length&&!variantLike(label))){cur={h:"",items:[]};groups.push(cur)}
+    gap=false;
+    cur.items.push({label:title(label),vals});
+  }
+  const out=[];
+  for(const g of groups){
+    if(!g.items.length)continue;
+    const vl=g.items.filter(i=>i.vals.length===1&&variantLike(i.label)).length;
+    if(g.h&&g.items.length>=2&&vl/g.items.length>=.7){
+      out.push({name:g.h,opts:g.items.map(i=>[i.label||"Option",i.vals[0]])});
+    }else{
+     // Mixed list: sizes go together under the heading, everything else is its own product
+     const sizes=g.h?g.items.filter(i=>i.vals.length===1&&variantLike(i.label)):[];
+     if(sizes.length>=2)out.push({name:g.h,opts:sizes.map(i=>[i.label,i.vals[0]])});
+     for(const i of g.items){
+      if(sizes.length>=2&&sizes.includes(i))continue;
+      const nm=i.label||g.h||"Product";
+      out.push({name:nm,opts:i.vals.length>1?i.vals.map(v=>["K"+v,v]):[[g.h&&!variantLike(nm)?"Standard":nm,i.vals[0]]],ctx:g.h});
+     }
+    }
+  }
+  out.forEach(p=>p.cat=guess(p.name+" "+(p.ctx||"")));
+  return{items:out,free};
+}
+
+function viewPasteList() {
+  show(`
+  <div class="card">
+    <h2>Paste your price list</h2>
+    <p class="note">Copy the message you post in WhatsApp groups and paste it here. Check what we found, then save it all at once.</p>
+    <textarea id="txt" rows="9" placeholder="MEMORY CARDS&#10;8GB: K70&#10;16GB: K85&#10;&#10;Earphones K60"></textarea>
+    <button class="btn" id="read">Read my list</button>
+    <div id="found"></div><div id="out"></div>
+  </div>
+  <button class="btn alt" id="back">Back to my shop</button>`);
+  $("#back").onclick = viewDashboard;
+  $("#read").onclick = () => {
+    const list = parse($("#txt").value).items;
+    const ok = cats.filter((c) => c.id !== "loans");
+    say($("#out"), "");
+    if (!list.length) { $("#found").innerHTML = ""; return say($("#out"), 'No prices found. Each product needs a price, like "32GB: K115".', true); }
+    $("#found").innerHTML = `<h3 style="margin-top:18px">Found ${list.length} product${list.length > 1 ? "s" : ""}</h3>
+      <p class="note">Fix any names and untick anything wrong. This saves names and prices only. For something with photos, use "Add a product".</p>` +
+      list.map((p, i) => `<div class="item"><input type="checkbox" data-k="${i}" checked aria-label="Include" style="margin-top:14px">
+        <div class="grow"><input data-n="${i}" value="${esc(p.name)}" maxlength="80" aria-label="Product name">
+        <select data-c="${i}" aria-label="Category">${ok.map((c) => `<option value="${c.id}" ${c.id === p.cat ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select>
+        <div class="note" style="margin-top:4px">${p.opts.map((o) => esc(o[0]) + " K" + o[1]).join(" · ")}</div></div></div>`).join("") +
+      `<button class="btn" id="saveAll">Save to my shop</button>`;
+    const saved = new Set(); // products already saved, so a retry never makes copies
+    $("#saveAll").onclick = async () => {
+      const btn = $("#saveAll"); btn.disabled = true;
+      try {
+        for (let i = 0; i < list.length; i++) {
+          if (saved.has(i) || !$(`[data-k="${i}"]`).checked) continue;
+          say($("#out"), `Saving ${i + 1} of ${list.length}…`);
+          const { data: p, error } = await sb.from("products").insert({
+            seller_id: shop.id, category_id: $(`[data-c="${i}"]`).value, name: $(`[data-n="${i}"]`).value.trim() || list[i].name,
+          }).select("id").single();
+          if (error) throw error;
+          const o = await sb.from("product_options").insert(list[i].opts.map(([label, price], n) => ({ product_id: p.id, label, price: price || null, position: n })));
+          if (o.error) { await sb.from("products").delete().eq("id", p.id); throw o.error; }
+          saved.add(i);
+        }
+        viewDashboard();
+      } catch (err) { say($("#out"), friendly(err), true); btn.disabled = false; }
+    };
   };
 }
 
@@ -374,9 +528,9 @@ async function viewAdmin() {
       <div class="item" style="display:block">
         <b>${esc(s.name)}</b>
         <div class="note">${esc(s.area)}${s.location ? " · " + esc(s.location) : ""} · WhatsApp ${esc(s.whatsapp)} · ${new Date(s.created_at).toLocaleDateString()}</div>
-        <div class="note">${ver(s) ? (ver(s).id_type === "student_id" ? "Student ID uploaded" : "Other ID uploaded") : "No ID uploaded yet"}</div>
+        <div class="note">${!ver(s) ? "No ID uploaded yet" : !ver(s).document_path ? "ID checked before. Changed their shop name or WhatsApp number: check it's still them." : ver(s).id_type === "student_id" ? "Student ID uploaded" : "Other ID uploaded"}</div>
         <div class="row" style="margin-top:8px">
-          ${ver(s) ? `<button class="btn alt sm" data-id="${esc(ver(s).document_path)}">View ID</button>` : ""}
+          ${ver(s)?.document_path ? `<button class="btn alt sm" data-id="${esc(ver(s).document_path)}">View ID</button>` : ""}
           <button class="btn sm" data-ok="${s.id}">Approve</button>
           <button class="btn alt sm" data-no="${s.id}">Reject</button>
         </div></div>`).join("")}
@@ -385,16 +539,27 @@ async function viewAdmin() {
   <button class="btn alt" id="back">Back</button>`);
 
   $("#back").onclick = load;
-  // View ID: a private link that works for 2 minutes only
+  // View ID: shown right here (phones block pop-ups). The private link dies after 10 minutes.
   app.querySelectorAll("[data-id]").forEach((b) => (b.onclick = async () => {
-    const { data, error } = await sb.storage.from("seller-ids").createSignedUrl(b.dataset.id, 120);
+    const { data, error } = await sb.storage.from("seller-ids").createSignedUrl(b.dataset.id, 600);
     if (error) return say($("#out"), friendly(error), true);
-    open(data.signedUrl, "_blank");
+    b.closest(".item").insertAdjacentHTML("beforeend", `<img src="${esc(data.signedUrl)}" alt="ID photo" style="width:100%;height:auto;margin-top:10px">`);
+    b.remove();
   }));
   const decide = (id, status) => async () => {
+    const check = ver(list.find((s) => s.id === id)), path = check?.document_path;
+    if (status === "verified" && !check && !confirm("This seller has not sent an ID. Approve anyway?")) return;
     const { error } = await sb.rpc("set_seller_status", { s: id, new_status: status });
     if (error) return say($("#out"), friendly(error), true);
-    viewAdmin();
+    // We promised sellers their ID is deleted after the check. Needs migration 004.
+    let gone = true;
+    if (path) {
+      const rm = await sb.storage.from("seller-ids").remove([path]);
+      gone = !rm.error && rm.data?.length > 0;
+      if (gone) await sb.rpc("mark_id_deleted", { s: id });
+    }
+    await viewAdmin();
+    if (!gone) say($("#out"), "Decision saved, but the ID photo could not be deleted. Delete it in Supabase → Storage → seller-ids.", true);
   };
   app.querySelectorAll("[data-ok]").forEach((b) => (b.onclick = decide(b.dataset.ok, "verified")));
   app.querySelectorAll("[data-no]").forEach((b) => (b.onclick = decide(b.dataset.no, "rejected")));
@@ -404,24 +569,40 @@ async function viewAdmin() {
 async function load() {
   const { data } = await sb.auth.getSession();
   user = data.session?.user || null;
-  if (!user) return viewAuth("login");
+  if (resetting && user) return viewAuth("reset"); // came from the reset email: new password first
+  if (!user) { shop = null; return viewAuth("login"); }
   const [p, s, c] = await Promise.all([
     sb.from("profiles").select("full_name,role").eq("id", user.id).maybeSingle(),
     sb.from("sellers").select("*").eq("owner_id", user.id).maybeSingle(),
     sb.from("categories").select("id,name").order("name"),
   ]);
+  // A failed request is NOT the same as "no shop yet": say so instead of showing the sign-up form
+  const bad = p.error || s.error || c.error;
+  if (bad) return viewRetry(bad);
   profile = p.data; shop = s.data; cats = c.data || [];
-  if (shop) return viewDashboard();
+  if (shop) {
+    if (shop.status === "pending") {
+      const v = await sb.from("seller_verifications").select("seller_id").eq("seller_id", shop.id).maybeSingle();
+      if (v.error) return viewRetry(v.error);
+      if (!v.data) return viewSendId();
+    }
+    return viewDashboard();
+  }
   if (profile?.role === "super_admin") return viewAdmin(); // admins without a shop go straight to approvals
   viewCreateShop();
 }
 
-async function logout() { await sb.auth.signOut(); viewAuth("login"); }
+function viewRetry(err) {
+  show(`<div class="card"><h2>We couldn't load your shop</h2><p class="note">${esc(friendly(err))}</p><button class="btn" id="again">Try again</button></div>`);
+  $("#again").onclick = () => { show(`<p class="note">Loading…</p>`); load(); };
+}
+
+async function logout() { await sb.auth.signOut(); shop = null; viewAuth("login"); }
 
 // When someone opens the "reset password" link from their email, show the new-password form
-sb.auth.onAuthStateChange((event) => { if (event === "PASSWORD_RECOVERY") viewAuth("reset"); });
+sb.auth.onAuthStateChange((event) => { if (event === "PASSWORD_RECOVERY") { resetting = true; viewAuth("reset"); } });
 
-if (SB_KEY.startsWith("PASTE")) show(`<div class="msg err">Setup needed: paste the Supabase publishable key into seller.html (line 66).</div>`);
+if (SB_KEY.startsWith("PASTE")) show(`<div class="msg err">Setup needed: paste the Supabase publishable key into seller.html (the SB_KEY line).</div>`);
 else load();
 </script>
 </body>

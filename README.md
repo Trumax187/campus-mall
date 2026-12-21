@@ -1,39 +1,40 @@
-# Campus Mall · UNZA
+# Campus Mall
 
-One place to find everything students sell on campus, instead of scrolling through WhatsApp groups.
+Campus Mall is an online marketplace for the University of Zambia (UNZA). Students find goods and services from campus sellers (phones, food, hair, laundry, printing and more) and order directly on WhatsApp.
 
-This is an early clickable prototype. The sellers, products and prices are sample data.
+Built by NAZON · Backend by Gabriel Zimba
 
-## What it does
+- **Live site:** https://trumax187.github.io/campus-mall/
+- **Seller login:** https://trumax187.github.io/campus-mall/seller.html
+- **Repository:** https://github.com/Trumax187/campus-mall
 
-- **Shop:** search and filter by category, campus area and free delivery.
-- **Compare sellers:** the same product from several sellers in one card, sorted by price or rating.
-- **Order on WhatsApp:** one tap opens a chat with the seller, with the order message already typed.
-- **Ratings:** buyers who ordered can rate the seller. Sellers can earn a Verified badge.
-- **Sell:** sellers paste the price list they already post in WhatsApp groups, and it becomes products with sizes, colours and prices.
+## Start here
 
-## Run it
+If you are new to the project, read these in order:
 
-Open `index.html` in a browser. There is nothing to install.
-
-## Next
-
-A live version with a Supabase backend, seller sign-in by phone number, and real WhatsApp order links. After UNZA, more campuses.
-
-## Install as an app
-
-When the site is on GitHub Pages (https), phones can install it:
-
-- **Android (Chrome):** an "Install app" button shows at the top of the page.
-- **iPhone (Safari):** tap Share, then Add to Home Screen.
-
-It then opens full screen with the Campus Mall icon and works offline after the first visit.
-
-When you upload a new `index.html`, change `VERSION` at the top of `sw.js` (for example to `campus-mall-v2`) so phones pick up the update.
+1. [docs/SETUP.md](docs/SETUP.md): how the system is put together
+2. [docs/ACCOUNTS.md](docs/ACCOUNTS.md): which accounts exist and who owns them
+3. [docs/RUNBOOK.md](docs/RUNBOOK.md): step-by-step instructions for regular jobs and emergencies
+4. [docs/DATABASE.md](docs/DATABASE.md): the database tables and rules
+5. [docs/DECISIONS.md](docs/DECISIONS.md): decisions we have made, and why
+6. [CHANGELOG.md](CHANGELOG.md): what changed in each release
 
 ## Files
 
-- `index.html` – the app
-- `manifest.json` – app name, colours and icons
-- `sw.js` – offline support
-- `` – app icons
+| File | What it is |
+| --- | --- |
+| `index.html` | The mall that buyers see: shops, products, search, welcome screen |
+| `seller.html` | Seller login, sign-up, shop dashboard and the admin page |
+| `sw.js` | Service worker: offline support and app updates |
+| `manifest.json` | App name, colours and icons, so phones can install it |
+| `icon-*.png`, `maskable-*.png`, `apple-touch-icon.png` | App icons |
+| `p-*.jpg`, `gp-*.jpg`, `rsh-*.jpg`, `ccs-*.jpg` | Product photos for the shops currently listed in `index.html` |
+| `supabase/migrations/` | Database changes, numbered in the order they were applied |
+| `docs/` | Project documentation |
+
+## Golden rules
+
+- Never put a secret key, service role key, password or API key in this repository.
+- Test before you release. Nothing goes to the live site without review.
+- Every release: change `VERSION` in `sw.js` and add a line to `CHANGELOG.md`.
+- If you had to ask someone how to do something, write it down in the docs.
