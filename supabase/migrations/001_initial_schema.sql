@@ -1,5 +1,4 @@
--- Campus Mall: initial schema (draft, check against the agreed spec)
--- Run once on an empty Supabase project.
+-- Campus Mall: initial schema 
 begin;
 
 create type user_role as enum ('user', 'super_admin');
