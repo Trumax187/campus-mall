@@ -43,6 +43,14 @@ input[type=checkbox]{display:inline;width:auto;margin:0 8px 0 0}
 .tabs{display:flex;gap:8px;margin-bottom:12px}
 .tabs button{flex:1;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-weight:700}
 .tabs button[aria-pressed=true]{background:var(--g);color:#fff;border-color:var(--g)}
+/* password box with the eye button, and the rules that tick off as you type */
+.pw{position:relative;display:block}.pw input{padding-right:52px}
+.eye{position:absolute;right:2px;bottom:1px;width:46px;height:44px;border:0;background:none;color:var(--mute);display:grid;place-items:center;cursor:pointer}
+.eye svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.eye .slash{display:none}.eye[aria-pressed=true] .slash{display:inline}
+.rules{list-style:none;margin:8px 0 0;padding:0;font-size:14px;color:var(--mute)}
+.rules li::before{content:"○";display:inline-block;width:20px}
+.rules li.ok{color:var(--ink);font-weight:600}.rules li.ok::before{content:"✓"}
 </style>
 <!-- Supabase's JavaScript library: lets this page log people in and read/write the database -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
@@ -118,7 +126,8 @@ function friendly(err) {
   if (/Invalid login/i.test(m)) return "Wrong email or password.";
   if (/Email not confirmed/i.test(m)) return "Please confirm your email first: open the link we sent you.";
   if (/already registered/i.test(m)) return "That email already has an account. Log in instead.";
-  if (/Password should be/i.test(m)) return "Password must be at least 8 characters.";
+  if (/Password should/i.test(m)) return "Password is too weak. Use 8 or more characters with a small letter, a capital letter, a number and a symbol.";
+  if (/different from the old/i.test(m)) return "Choose a password you haven't used before.";
   if (/rate limit/i.test(m)) return "Too many tries. Wait a few minutes and try again.";
   if (/failed to fetch|network|load failed/i.test(m)) return "The network dropped. Check your data and try again. Nothing you typed is lost.";
   if (/whatsapp/i.test(m)) return "WhatsApp number must look like 0977 123 456.";
@@ -126,6 +135,15 @@ function friendly(err) {
 }
 
 // ---------- 3. LOG IN / SIGN UP / FORGOT PASSWORD ----------
+// Rules for NEW passwords. Keep them the same as Supabase → Authentication → Sign In / Providers → Email.
+const PW_RULES = [
+  ["At least 8 characters", (p) => p.length >= 8],
+  ["A small letter and a capital letter", (p) => /[a-z]/.test(p) && /[A-Z]/.test(p)],
+  ["A number", (p) => /[0-9]/.test(p)],
+  ["A symbol, like , ! # or @", (p) => /[!@#$%^&*()_+\-=[\]{};'\\:"|<>?,./`~]/.test(p)],
+];
+const EYE = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M4 4l16 16"/></svg>`;
+
 function viewAuth(mode = "login") {
   const title = { login: "Log in to your shop", signup: "Create a seller account", forgot: "Reset your password", reset: "Set a new password" }[mode];
   show(`
@@ -137,7 +155,9 @@ function viewAuth(mode = "login") {
     <form id="f">
       ${mode === "signup" ? `<label>Your full name<input id="name" required autocomplete="name"></label>` : ""}
       ${mode !== "reset" ? `<label>Email<input id="email" type="email" required autocomplete="email"></label>` : ""}
-      ${mode !== "forgot" ? `<label>${mode === "reset" ? "New password" : "Password"}<input id="pw" type="password" minlength="8" required autocomplete="${mode === "login" ? "current-password" : "new-password"}"></label>` : ""}
+      ${mode !== "forgot" ? `<label for="pw">${mode === "reset" ? "New password" : "Password"}</label>
+        <span class="pw"><input id="pw" type="password" required autocapitalize="none" spellcheck="false" autocomplete="${mode === "login" ? "current-password" : "new-password"}"><button type="button" class="eye" id="eye" aria-label="Show password" aria-pressed="false">${EYE}</button></span>
+        ${mode !== "login" ? `<ul class="rules" id="rules">${PW_RULES.map((r) => `<li>${r[0]}</li>`).join("")}</ul>` : ""}` : ""}
       <button class="btn" id="go">${{ login: "Log in", signup: "Create account", forgot: "Send reset link", reset: "Save new password" }[mode]}</button>
     </form>
     <div id="out"></div>
@@ -147,9 +167,22 @@ function viewAuth(mode = "login") {
   <p class="note">Buyers don't need an account. Just browse the <a href="./">mall</a> and order on WhatsApp.</p>`);
 
   app.querySelectorAll("[data-m]").forEach((b) => (b.onclick = () => viewAuth(b.dataset.m)));
+  // Eye button: show or hide what was typed
+  if ($("#eye")) $("#eye").onclick = () => {
+    const show = $("#pw").type === "password";
+    $("#pw").type = show ? "text" : "password";
+    $("#eye").setAttribute("aria-pressed", show);
+    $("#eye").setAttribute("aria-label", show ? "Hide password" : "Show password");
+  };
+  // Tick off each rule while the seller types
+  if ($("#rules")) $("#pw").oninput = () => PW_RULES.forEach((r, i) => $("#rules").children[i].classList.toggle("ok", r[1]($("#pw").value)));
+
   $("#f").onsubmit = async (e) => {
     e.preventDefault();
     const go = $("#go"), out = $("#out");
+    // Only new passwords are checked, so older accounts can still log in
+    const missing = $("#rules") && PW_RULES.find((r) => !r[1]($("#pw").value));
+    if (missing) return say(out, "Your password still needs: " + missing[0].toLowerCase() + ".", true);
     go.disabled = true; say(out, "");
     try {
       const here = location.origin + location.pathname; // links in emails come back to this page

@@ -12,11 +12,11 @@ Built by NAZON · Backend by Gabriel Zimba
 
 If you are new to the project, read these in order:
 
-1. [docs/SETUP.md](docs/SETUP.md): how the system is put together
-2. [docs/ACCOUNTS.md](docs/ACCOUNTS.md): which accounts exist and who owns them
-3. [docs/RUNBOOK.md](docs/RUNBOOK.md): step-by-step instructions for regular jobs and emergencies
-4. [docs/DATABASE.md](docs/DATABASE.md): the database tables and rules
-5. [docs/DECISIONS.md](docs/DECISIONS.md): decisions we have made, and why
+1. [SETUP.md](SETUP.md): how the system is put together
+2. [ACCOUNTS.md](ACCOUNTS.md): which accounts exist and who owns them
+3. [RUNBOOK.md](RUNBOOK.md): step-by-step instructions for regular jobs and emergencies
+4. [DATABASE.md](DATABASE.md): the database tables and rules
+5. [DECISIONS.md](DECISIONS.md): decisions we have made, and why
 6. [CHANGELOG.md](CHANGELOG.md): what changed in each release
 
 ## Files
@@ -30,7 +30,7 @@ If you are new to the project, read these in order:
 | `icon-*.png`, `maskable-*.png`, `apple-touch-icon.png` | App icons |
 | `p-*.jpg`, `gp-*.jpg`, `rsh-*.jpg`, `ccs-*.jpg` | Product photos for the shops currently listed in `index.html` |
 | `supabase/migrations/` | Database changes, numbered in the order they were applied |
-| `docs/` | Project documentation |
+| `SETUP.md`, `ACCOUNTS.md`, `RUNBOOK.md`, `DATABASE.md`, `DECISIONS.md` | Project documentation |
 
 ## Golden rules
 

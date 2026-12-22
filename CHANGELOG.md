@@ -2,6 +2,10 @@
 
 One entry per release, newest first. The version matches `VERSION` in `sw.js`.
 
+## v34 · December 2026
+- Stronger seller passwords: 8 or more characters with a small letter, a capital letter, a number and a symbol
+- Eye button to show or hide the password
+
 ## v33 · December 2026
 - Approved shops from the database now appear in the mall automatically
 - Every shop has its own link (`?shop=...`) and a Share button; links show a preview on WhatsApp
