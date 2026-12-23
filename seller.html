@@ -40,6 +40,8 @@ input[type=checkbox]{display:inline;width:auto;margin:0 8px 0 0}
 .item{display:flex;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
 .item img{width:64px;height:64px;object-fit:cover;border-radius:10px;background:var(--g2);flex:none}
 .item .grow{flex:1}
+.pics{display:flex;gap:8px;margin-top:8px}.pics div{position:relative}.pics img{width:84px;height:84px;object-fit:cover;border-radius:10px;display:block}
+.pics button{position:absolute;top:2px;right:2px;width:32px;height:32px;border:0;border-radius:50%;background:#000a;color:#fff}
 .tabs{display:flex;gap:8px;margin-bottom:12px}
 .tabs button{flex:1;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-weight:700}
 .tabs button[aria-pressed=true]{background:var(--g);color:#fff;border-color:var(--g)}
@@ -307,7 +309,7 @@ const STATUS = {
 
 async function viewDashboard() {
   const { data: items, error } = await sb.from("products")
-    .select("id,name,in_stock,is_sold,is_hidden,product_options(label,price,position),product_images(path,position)")
+    .select("id,name,description,condition,category_id,in_stock,is_sold,is_hidden,product_options(label,price,position),product_images(path,position)")
     .eq("seller_id", shop.id).order("created_at", { ascending: false });
   if (error) return show(`<div class="msg err">${esc(friendly(error))}</div>`);
 
@@ -325,6 +327,7 @@ async function viewDashboard() {
     <p class="note">${STATUS[shop.status]}</p>
     <p class="note">${shop.location ? esc(shop.location) + " · " : ""}${esc((AREAS.find((a) => a[0] === shop.area) || [, shop.area])[1].split(" (")[0])} · WhatsApp ${esc(shop.whatsapp || "not set")}</p>
     <button class="btn" id="add">+ Add a product</button>
+    <button class="btn alt" id="editShop" style="margin-top:8px">Edit shop details</button>
     <button class="btn alt" id="bulk" style="margin-top:8px">Paste my WhatsApp price list</button>
     ${live ? `<button class="btn alt" id="share" style="margin-top:8px">Share my shop link</button>` : ""}
   </div>
@@ -336,6 +339,7 @@ async function viewDashboard() {
         <div class="grow"><b>${esc(p.name)}</b><div class="note">${price(p)}${p.is_hidden ? " · hidden by admin" : ""}</div>
           <div class="row" style="margin-top:6px">
             <label class="chk" style="margin:0"><input type="checkbox" data-stock="${p.id}" ${p.in_stock ? "checked" : ""}>In stock</label>
+            <button class="btn alt sm" data-edit="${p.id}">Edit</button>
             <button class="btn alt sm" data-sold="${p.id}" data-v="${!p.is_sold}">${p.is_sold ? "Mark available" : "Mark sold"}</button>
             <button class="btn alt sm" data-del="${p.id}">Delete</button>
           </div></div></div>`).join("")}
@@ -344,7 +348,9 @@ async function viewDashboard() {
   <button class="btn alt" id="lo">Log out</button>`);
 
   $("#lo").onclick = logout;
-  $("#add").onclick = viewAddProduct;
+  $("#add").onclick = () => viewProduct();
+  $("#editShop").onclick = viewEditShop;
+  app.querySelectorAll("[data-edit]").forEach((b) => (b.onclick = () => viewProduct(items.find((p) => p.id === b.dataset.edit))));
   $("#bulk").onclick = viewPasteList;
   if (live) $("#share").onclick = async () => {
     const url = new URL("./?shop=" + shop.slug, location.href).href;
@@ -374,48 +380,62 @@ async function update(id, changes) {
   viewDashboard();
 }
 
-function viewAddProduct() {
+// One form for both jobs: viewProduct() adds a new product, viewProduct(p) edits product p
+function viewProduct(p = null) {
+  const kept = [...(p?.product_images || [])].sort((x, y) => x.position - y.position); // photos already saved
+  const removed = [];                                                                 // photos to delete on Save
   show(`
   <div class="card">
-    <h2>Add a product</h2>
+    <h2>${p ? "Edit product" : "Add a product"}</h2>
     <form id="f">
-      <label>Product name<input id="name" required maxlength="80" placeholder="e.g. Samsung A05s 128GB"></label>
-      <label>Category<select id="cat">${cats.filter((c) => c.id !== "loans").map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join("")}</select></label>
-      <label>Condition<select id="cond"><option value="">Not applicable</option><option>New</option><option>Used</option><option>Pre-owned</option></select></label>
-      <label>Description (optional)<textarea id="desc" rows="3" maxlength="600"></textarea></label>
+      <label>Product name<input id="name" required maxlength="80" placeholder="e.g. Samsung A05s 128GB" value="${esc(p?.name)}"></label>
+      <label>Category<select id="cat">${cats.filter((c) => c.id !== "loans" || p?.category_id === "loans").map((c) => `<option value="${c.id}" ${c.id === p?.category_id ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select></label>
+      <label>Condition<select id="cond"><option value="">Not applicable</option>${["New", "Used", "Pre-owned"].map((c) => `<option ${c === p?.condition ? "selected" : ""}>${c}</option>`).join("")}</select></label>
+      <label>Description (optional)<textarea id="desc" rows="3" maxlength="600">${esc(p?.description)}</textarea></label>
       <label>Options and prices</label>
       <p class="note" style="margin:2px 0 0">One row per size, colour or type. Leave the price empty for "ask for price".</p>
       <div id="opts"></div>
       <button type="button" class="link" id="more" style="margin-top:8px">+ Add another option</button>
-      <label>Photos (up to ${MAX_PHOTOS})<input id="pics" type="file" accept="image/*" multiple></label>
-      <button class="btn" id="go">Save product</button>
+      <label>Photos (up to ${MAX_PHOTOS})</label>
+      <div class="pics" id="kept"></div>
+      <input id="pics" type="file" accept="image/*" multiple aria-label="Add photos">
+      <button class="btn" id="go">${p ? "Save changes" : "Save product"}</button>
     </form>
     <div id="out"></div>
   </div>
   <button class="btn alt" id="back">Back to my shop</button>`);
   $("#back").onclick = viewDashboard;
 
-  const addRow = (label = "") => {
+  const drawPics = () => {
+    $("#kept").innerHTML = kept.map((k, i) => `<div><img src="${esc(imgUrl(k.path))}" alt="Photo ${i + 1}"><button type="button" data-x="${i}" aria-label="Remove photo ${i + 1}">×</button></div>`).join("");
+    $("#kept").querySelectorAll("[data-x]").forEach((b) => (b.onclick = () => { removed.push(...kept.splice(+b.dataset.x, 1)); drawPics(); }));
+    $("#pics").hidden = kept.length >= MAX_PHOTOS;
+  };
+  drawPics();
+
+  const addRow = (label = "", price = "") => {
     const r = document.createElement("div");
     r.className = "opt";
-    r.innerHTML = `<input placeholder="Option, e.g. 64GB" value="${esc(label)}"><input type="number" min="1" step="0.01" placeholder="Price K"><button type="button" class="btn alt sm" aria-label="Remove">×</button>`;
+    r.innerHTML = `<input placeholder="Option, e.g. 64GB" aria-label="Option" value="${esc(label)}"><input type="number" min="1" step="0.01" placeholder="Price K" aria-label="Price" value="${esc(price)}"><button type="button" class="btn alt sm" aria-label="Remove">×</button>`;
     r.querySelector("button").onclick = () => { if ($("#opts").children.length > 1) r.remove(); };
     $("#opts").append(r);
   };
-  addRow("Standard");
+  const old = [...(p?.product_options || [])].sort((x, y) => x.position - y.position);
+  if (old.length) old.forEach((o) => addRow(o.label, o.price ?? "")); else addRow("Standard");
   $("#more").onclick = () => addRow();
 
   // Remember what is already saved, so tapping Save again after a network drop never makes a copy
-  let savedId = null, optsSaved = false, photosDone = 0;
+  let savedId = p?.id || null;
+  const sent = new Set(); // photo files already uploaded
   $("#f").onsubmit = async (e) => {
     e.preventDefault();
     const go = $("#go"), out = $("#out");
     const opts = [...$("#opts").children].map((r, i) => {
-      const [l, p] = r.querySelectorAll("input");
-      return { label: l.value.trim(), price: p.value ? Number(p.value) : null, position: i };
+      const [l, v] = r.querySelectorAll("input");
+      return { label: l.value.trim(), price: v.value ? Number(v.value) : null, position: i };
     }).filter((o) => o.label);
     if (!opts.length) return say(out, "Add at least one option, e.g. \"Standard\".", true);
-    const files = [...$("#pics").files].slice(0, MAX_PHOTOS);
+    const files = [...$("#pics").files].filter((f) => !sent.has(f)).slice(0, MAX_PHOTOS - kept.length);
     go.disabled = true; say(out, "Saving…");
     try {
       // 5a. The product itself
@@ -424,31 +444,77 @@ function viewAddProduct() {
         description: $("#desc").value.trim() || null, condition: $("#cond").value || null,
       };
       if (!savedId) {
-        const { data: p, error } = await sb.from("products").insert({ seller_id: shop.id, ...row }).select("id").single();
+        const { data, error } = await sb.from("products").insert({ seller_id: shop.id, ...row }).select("id").single();
         if (error) throw error;
-        savedId = p.id;
+        savedId = data.id;
       } else {
         const { error } = await sb.from("products").update(row).eq("id", savedId);
         if (error) throw error;
       }
-      // 5b. Its options (sizes / colours) with prices
-      if (!optsSaved) {
-        const o = await sb.from("product_options").insert(opts.map((x) => ({ ...x, product_id: savedId })));
-        if (o.error) throw o.error;
-        optsSaved = true;
+      // 5b. Options and prices: save the new list first, then remove the old one,
+      //     so a network drop can never leave the product without prices
+      const o = await sb.from("product_options").insert(opts.map((x) => ({ ...x, product_id: savedId }))).select("id");
+      if (o.error) throw o.error;
+      const d = await sb.from("product_options").delete().eq("product_id", savedId).not("id", "in", `(${o.data.map((x) => x.id).join(",")})`);
+      if (d.error) throw d.error;
+      // 5c. Photos the seller removed: first the record, then the file
+      if (removed.length) {
+        const paths = removed.map((x) => x.path);
+        const x = await sb.from("product_images").delete().eq("product_id", savedId).in("path", paths);
+        if (x.error) throw x.error;
+        await sb.storage.from("listing-images").remove(paths);
+        removed.length = 0;
       }
-      // 5c. Photos: shrink, upload to the public bucket, then record where they are
-      for (let i = photosDone; i < files.length; i++) {
+      // 5d. New photos: shrink, upload to the public bucket, then record where they are
+      for (const [i, f] of files.entries()) {
         say(out, `Uploading photo ${i + 1} of ${files.length}…`);
-        const path = `${user.id}/${savedId}/${i}.jpg`;
-        const up = await sb.storage.from("listing-images").upload(path, await compress(files[i]), { contentType: "image/jpeg", upsert: true });
+        const path = `${user.id}/${savedId}/${Date.now()}-${i}.jpg`;
+        const position = kept.length ? Math.max(...kept.map((k) => k.position)) + 1 : 0;
+        const up = await sb.storage.from("listing-images").upload(path, await compress(f), { contentType: "image/jpeg" });
         if (up.error) throw up.error;
-        const im = await sb.from("product_images").insert({ product_id: savedId, path, position: i });
+        const im = await sb.from("product_images").insert({ product_id: savedId, path, position });
         if (im.error) throw im.error;
-        photosDone = i + 1;
+        sent.add(f); kept.push({ path, position });
       }
       viewDashboard();
     } catch (err) { say(out, friendly(err), true); go.disabled = false; }
+  };
+}
+
+// Change the shop's details. The database sends the shop back for a check if the name or number changes (migration 004).
+function viewEditShop() {
+  const areas = AREAS.some((a) => a[0] === shop.area) ? AREAS : [[shop.area, shop.area], ...AREAS];
+  show(`
+  <div class="card">
+    <h2>Edit shop details</h2>
+    <form id="f">
+      <label>Shop name<input id="name" required maxlength="60" value="${esc(shop.name)}"></label>
+      <label>WhatsApp number for orders<input id="wa" type="tel" required value="${esc(shop.whatsapp)}"></label>
+      <p class="note" style="margin:2px 0 0">If you change your shop name or WhatsApp number, we check your shop again before buyers can see it.</p>
+      <label>Where can buyers find you?<input id="loc" required maxlength="80" value="${esc(shop.location)}"></label>
+      <label>On campus or off campus?<select id="area">${areas.map(([v, t]) => `<option value="${esc(v)}" ${v === shop.area ? "selected" : ""}>${esc(t)}</option>`).join("")}</select></label>
+      <label>About your shop (optional)<textarea id="about" rows="3" maxlength="400">${esc(shop.about)}</textarea></label>
+      <label class="chk"><input type="checkbox" id="dl" ${shop.free_delivery ? "checked" : ""}>Free delivery on campus</label>
+      <label class="chk"><input type="checkbox" id="cash" ${shop.accepts_cash ? "checked" : ""}>I accept cash</label>
+      <label class="chk"><input type="checkbox" id="mm" ${shop.accepts_mobile_money ? "checked" : ""}>I accept mobile money</label>
+      <button class="btn" id="go">Save changes</button>
+    </form>
+    <div id="out"></div>
+  </div>
+  <button class="btn alt" id="back">Back to my shop</button>`);
+  $("#back").onclick = viewDashboard;
+  $("#f").onsubmit = async (e) => {
+    e.preventDefault();
+    const go = $("#go"), out = $("#out"), wa = waNumber($("#wa").value);
+    if (!wa) return say(out, "WhatsApp number must look like 0977 123 456.", true);
+    go.disabled = true; say(out, "Saving…");
+    const { error } = await sb.from("sellers").update({
+      name: $("#name").value.trim(), whatsapp: wa, location: $("#loc").value.trim(), area: $("#area").value,
+      about: $("#about").value.trim() || null, free_delivery: $("#dl").checked,
+      accepts_cash: $("#cash").checked, accepts_mobile_money: $("#mm").checked,
+    }).eq("id", shop.id);
+    if (error) { say(out, friendly(error), true); go.disabled = false; return; }
+    load();
   };
 }
 
@@ -518,7 +584,7 @@ function viewPasteList() {
     say($("#out"), "");
     if (!list.length) { $("#found").innerHTML = ""; return say($("#out"), 'No prices found. Each product needs a price, like "32GB: K115".', true); }
     $("#found").innerHTML = `<h3 style="margin-top:18px">Found ${list.length} product${list.length > 1 ? "s" : ""}</h3>
-      <p class="note">Fix any names and untick anything wrong. This saves names and prices only. For something with photos, use "Add a product".</p>` +
+      <p class="note">Fix any names and untick anything wrong. This saves names and prices only. To add photos later, tap Edit on the product.</p>` +
       list.map((p, i) => `<div class="item"><input type="checkbox" data-k="${i}" checked aria-label="Include" style="margin-top:14px">
         <div class="grow"><input data-n="${i}" value="${esc(p.name)}" maxlength="80" aria-label="Product name">
         <select data-c="${i}" aria-label="Category">${ok.map((c) => `<option value="${c.id}" ${c.id === p.cat ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select>

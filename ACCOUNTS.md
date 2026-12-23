@@ -9,6 +9,7 @@ Last updated: 21 December 2026
 | GitHub `Trumax187/campus-mall` | Code and website hosting | Amen Z. Nkhowani (Katema) | Gabriel Zimba (collaborator) | ☐ |
 | Supabase organisation "Campus Mall" | Database, logins, storage | Amen Z. Nkhowani (Katema) | Gabriel Zimba (Developer role) | ☐ |
 | Resend | Sending emails | To be confirmed | To be confirmed | ☐ |
+| Gmail campusmall9@gmail.com | Official email; sends the sign-up and reset emails for now | Amen Z. Nkhowani (Katema) | | ☐ |
 | Domain name | Campus Mall web address | Not bought yet | | |
 | WhatsApp 260779644100 | Report link and support | Amen Z. Nkhowani (Katema) | | |
 | Campus Mall super admin login | Approving sellers on `seller.html` | Amen Z. Nkhowani (Katema) | Gabriel Zimba has his own | |

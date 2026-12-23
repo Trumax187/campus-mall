@@ -64,7 +64,11 @@ If these are wrong, confirmation and reset emails link to `localhost` and do not
 
 **Database.** See [DATABASE.md](DATABASE.md).
 
-## 3. Email: Resend (being set up)
+## 3. Email
+
+**Now:** Supabase sends email through the Campus Mall Gmail (host `smtp.gmail.com`, port `465`, username `campusmall9@gmail.com`, password = a Google app password kept in Supabase only).
+
+**Once we own a domain:** switch to Resend, as below.
 
 Supabase's built-in email is limited and shows Supabase branding. Campus Mall will send email through Resend instead.
 

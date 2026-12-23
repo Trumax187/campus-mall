@@ -2,6 +2,10 @@
 
 One entry per release, newest first. The version matches `VERSION` in `sw.js`.
 
+## v35 · December 2026
+- Sellers can edit a product: name, prices, options, description and photos
+- Sellers can edit their shop details
+
 ## v34 · December 2026
 - Stronger seller passwords: 8 or more characters with a small letter, a capital letter, a number and a symbol
 - Eye button to show or hide the password
