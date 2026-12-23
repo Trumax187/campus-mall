@@ -81,7 +81,7 @@ const MAX_PHOTOS = 3;
 // Did the person arrive from a "reset password" email? Check BEFORE Supabase cleans the link.
 let resetting = /type=recovery/.test(location.hash);
 const sb = supabase.createClient(SB_URL, SB_KEY);
-let user = null, profile = null, shop = null, cats = [];
+let user = null, profile = null, shop = null, cats = [], idRecord = null;
 
 // ---------- 2. HELPERS ----------
 const $ = (s) => document.querySelector(s);
@@ -89,7 +89,8 @@ const app = $("#app");
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const show = (html) => { app.innerHTML = html; scrollTo(0, 0); };
 const say = (el, text, bad) => { el.innerHTML = text ? `<div class="msg ${bad ? "err" : ""}">${esc(text)}</div>` : ""; };
-const imgUrl = (path) => sb.storage.from("listing-images").getPublicUrl(path).data.publicUrl;
+// "site:name.jpg" is a photo on GitHub (first shops, migration 005); anything else is in Supabase storage
+const imgUrl = (path) => path.startsWith("site:") ? path.slice(5) : sb.storage.from("listing-images").getPublicUrl(path).data.publicUrl;
 
 // 0977 123 456 or +260 977... → 260977123456 (the format the database expects)
 function waNumber(raw) {
@@ -228,7 +229,10 @@ async function sendId(sellerId) {
   const path = `${user.id}/id-${Date.now()}.jpg`;
   const up = await sb.storage.from("seller-ids").upload(path, blob, { contentType: "image/jpeg" });
   if (up.error) throw up.error;
-  const v = await sb.from("seller_verifications").insert({ seller_id: sellerId, id_type: $("#idt").value, document_path: path });
+  // First time: a new record. After an admin asks for the ID again: update the record that is already there
+  const rec = { id_type: $("#idt").value, document_path: path };
+  const v = idRecord ? await sb.from("seller_verifications").update(rec).eq("seller_id", sellerId)
+                     : await sb.from("seller_verifications").insert({ seller_id: sellerId, ...rec });
   if (v.error) throw v.error;
 }
 
@@ -368,7 +372,7 @@ async function viewDashboard() {
     const { error } = await sb.from("products").delete().eq("id", b.dataset.del);
     if (error) return say($("#out"), friendly(error), true);
     // Remove its photos too, so they don't fill up our storage
-    const paths = (items.find((p) => p.id === b.dataset.del)?.product_images || []).map((i) => i.path);
+    const paths = (items.find((p) => p.id === b.dataset.del)?.product_images || []).map((i) => i.path).filter((x) => !x.startsWith("site:"));
     if (paths.length) await sb.storage.from("listing-images").remove(paths);
     viewDashboard();
   }));
@@ -462,7 +466,8 @@ function viewProduct(p = null) {
         const paths = removed.map((x) => x.path);
         const x = await sb.from("product_images").delete().eq("product_id", savedId).in("path", paths);
         if (x.error) throw x.error;
-        await sb.storage.from("listing-images").remove(paths);
+        const mine = paths.filter((x) => !x.startsWith("site:"));
+        if (mine.length) await sb.storage.from("listing-images").remove(mine);
         removed.length = 0;
       }
       // 5d. New photos: shrink, upload to the public bucket, then record where they are
@@ -618,6 +623,7 @@ async function viewAdmin() {
     .eq("status", "pending").order("created_at");
   if (error) return show(`<div class="msg err">${esc(friendly(error))}</div>`);
   const ver = (s) => [].concat(s.seller_verifications || [])[0];
+  const rejected = (await sb.from("sellers").select("id,name,whatsapp").eq("status", "rejected").order("name")).data || [];
 
   show(`
   <div class="card">
@@ -635,6 +641,10 @@ async function viewAdmin() {
         </div></div>`).join("")}
     <div id="out"></div>
   </div>
+  ${rejected.length ? `<div class="card"><h2>Rejected shops (${rejected.length})</h2>
+    <p class="note">Rejected by mistake, or the ID wasn't clear? Let the seller send a new one, and message them so they know.</p>
+    ${rejected.map((s) => `<div class="item" style="justify-content:space-between;align-items:center"><div><b>${esc(s.name)}</b><div class="note">WhatsApp ${esc(s.whatsapp)}</div></div><button class="btn alt sm" data-re="${s.id}">Ask for ID again</button></div>`).join("")}
+    <div id="out2"></div></div>` : ""}
   <a class="btn alt" href="admin.html" style="text-align:center;text-decoration:none">Admin dashboard</a>
   <button class="btn alt" id="lo">Log out</button>
   ${shop ? `<button class="btn alt" id="back">Back to my shop</button>` : ""}`);
@@ -663,6 +673,11 @@ async function viewAdmin() {
     await viewAdmin();
     if (!gone) say($("#out"), "Decision saved, but the ID photo could not be deleted. Delete it in Supabase → Storage → seller-ids.", true);
   };
+  app.querySelectorAll("[data-re]").forEach((b) => (b.onclick = async () => {
+    const { error } = await sb.rpc("reopen_verification", { s: b.dataset.re });
+    if (error) return say($("#out2"), friendly(error), true);
+    viewAdmin();
+  }));
   app.querySelectorAll("[data-ok]").forEach((b) => (b.onclick = decide(b.dataset.ok, "verified")));
   app.querySelectorAll("[data-no]").forEach((b) => (b.onclick = decide(b.dataset.no, "rejected")));
 }
@@ -690,9 +705,11 @@ async function load() {
   }
   if (shop) {
     if (shop.status === "pending") {
-      const v = await sb.from("seller_verifications").select("seller_id").eq("seller_id", shop.id).maybeSingle();
+      const v = await sb.from("seller_verifications").select("document_path,reviewed_at").eq("seller_id", shop.id).maybeSingle();
       if (v.error) return viewRetry(v.error);
-      if (!v.data) return viewSendId();
+      idRecord = v.data;
+      // No ID yet, or an admin asked for a new one (photo gone and the review was reopened)
+      if (!v.data || (!v.data.document_path && !v.data.reviewed_at)) return viewSendId();
     }
     return viewDashboard();
   }

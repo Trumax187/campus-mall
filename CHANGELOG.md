@@ -2,8 +2,17 @@
 
 One entry per release, newest first. The version matches `VERSION` in `sw.js`.
 
+## v38 · December 2026
+- Matches Gabriel's merged migration 004: dashboard totals, and "Ask for ID again" for rejected shops
+- Privacy note at the bottom of the mall
+
+## v37 · December 2026
+- The first shops can move from index.html into the database (migration 005), without disappearing from the mall
+- Admin dashboard: give each of those shops to its owner
+- Fixed: the welcome screen now shows real products and prices, not examples
+
 ## v36 · December 2026
-- New `admin.html`: visitors, order taps, shops, products and feedback, for super admins only (needs migration 005)
+- New `admin.html`: visitors, order taps, shops, products and feedback, for super admins only (needs migration 004)
 - "Give feedback" link at the bottom of the mall
 - Order taps are counted for every shop
 

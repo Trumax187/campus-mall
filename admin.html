@@ -40,6 +40,7 @@ td,th{padding:8px 0;border-top:1px solid var(--line);text-align:left}td:last-chi
 th{font-weight:600;color:var(--mute);border-top:0}
 summary{cursor:pointer;color:var(--mute);font-size:14px;margin-top:10px}
 .fb{border-top:1px solid var(--line);padding:12px 0}.fb p{margin:4px 0;white-space:pre-wrap;overflow-wrap:anywhere}.fb.done{opacity:.6}
+.give{display:flex;gap:8px;margin-top:6px}.give input{flex:1;font:inherit;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:inherit}
 .msg{padding:10px 12px;border-radius:10px;background:#fde7e5;color:#a02318;font-size:14px}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
@@ -52,7 +53,7 @@ summary{cursor:pointer;color:var(--mute);font-size:14px;margin-top:10px}
    CAMPUS MALL · ADMIN DASHBOARD
    1. Settings and helpers   2. Charts   3. Dashboard   4. Feedback   5. Start
    Hiding this page is not the security: the DATABASE refuses to give
-   these numbers to anyone who is not a super admin (migration 005).
+   these numbers to anyone who is not a super admin (migration 004).
    ============================================================= */
 // ---------- 1. SETTINGS AND HELPERS ----------
 const SB_URL = "https://zpmwnopgeyhflhxtaqcq.supabase.co";
@@ -77,14 +78,16 @@ function chart(title, days, key, unit) {
 const tile = (label, value, small) => `<div class="card tile"><p class="note">${label}</p><b>${n(value)}</b><p class="note">${small}</p></div>`;
 
 async function dashboard() {
-  const [st, fb] = await Promise.all([
+  const [st, fb, im] = await Promise.all([
     sb.rpc("admin_stats"),
     sb.from("feedback").select("*").order("is_done").order("created_at", { ascending: false }).limit(50),
+    sb.from("sellers").select("id,name,whatsapp,owner_id").eq("status", "imported").order("name"), // the first shops (migration 005)
   ]);
+  const first = im.data || [];
   const bad = st.error || fb.error;
   if (bad) {
     const missing = /could not find|does not exist|schema cache/i.test(bad.message);
-    app.innerHTML = `<div class="card"><h2>${missing ? "The dashboard isn't switched on yet" : "Couldn't load the numbers"}</h2><p class="note">${missing ? "Migration 005 has not been run in Supabase." : esc(bad.message)}</p><p><button class="btn" id="again">Try again</button></p></div>`;
+    app.innerHTML = `<div class="card"><h2>${missing ? "The dashboard isn't switched on yet" : "Couldn't load the numbers"}</h2><p class="note">${missing ? "Migration 004 has not been run in Supabase." : esc(bad.message)}</p><p><button class="btn" id="again">Try again</button></p></div>`;
     $("#again").onclick = dashboard; return;
   }
   const s = st.data;
@@ -94,16 +97,36 @@ async function dashboard() {
     <div class="tiles">
       ${tile("Visitors today", s.visitors_today, `${n(s.visitors_7)} in 7 days · ${n(s.visitors_all)} in total`)}
       ${tile("Order taps today", s.taps_today, `${n(s.taps_7)} in 7 days · ${n(s.taps_all)} in total`)}
-      ${tile("Live seller shops", s.shops_live, `${n(s.shops_pending)} pending · ${n(s.shops_rejected)} rejected`)}
-      ${tile("Products from sellers", s.products_live, `${n(s.accounts)} accounts created`)}
+      ${tile("Live shops", s.shops_live, `${n(s.shops_pending)} pending · ${n(s.shops_rejected)} rejected`)}
+      ${tile("Live products", s.products_live, `${n(s.accounts)} accounts created`)}
     </div>
     <div class="two">${chart("Visitors", s.days, "visitors", "Visitors")}${chart("Order taps", s.days, "taps", "Order taps")}</div>
     <div class="card"><h2>Shops with the most order taps</h2><p class="note">Last 30 days</p>
       ${s.top_shops.length ? `<table>${s.top_shops.map((t) => `<tr><td>${esc(t.shop)}</td><td>${n(t.taps)}</td></tr>`).join("")}</table>` : `<p class="note">No order taps yet.</p>`}</div>
+    <div class="card" id="own" hidden></div>
     <div class="card" id="fb"></div>
-    <p class="note">A visitor is one phone or computer browser, counted once a day without a name. An order tap means someone opened WhatsApp to order; it doesn't prove they bought. Shops still written inside index.html aren't in the shop and product totals.</p>`;
+    <p class="note">A visitor is one phone or computer browser, counted once a day without a name. An order tap means someone opened WhatsApp to order; it doesn't prove they bought.</p>`;
   $("#again").onclick = dashboard;
   feedback(fb.data);
+  owners(first.filter((x) => !x.owner_id));
+}
+
+// ---------- 3b. GIVE THE FIRST SHOPS TO THEIR OWNERS ----------
+function owners(list) {
+  const box = $("#own"); box.hidden = !list.length;
+  if (!list.length) return;
+  box.innerHTML = `<h2>Shops without an owner (${list.length})</h2>
+    <p class="note">Ask the seller to sign up, then to send you their email <b>from the WhatsApp number shown here</b>. That proves it's them.</p>
+    ${list.map((x) => `<form class="fb" data-o="${x.id}"><b>${esc(x.name)}</b> <a class="note" href="https://wa.me/${esc(x.whatsapp)}" target="_blank" rel="noopener">+${esc(x.whatsapp)}</a>
+      <div class="give"><input type="email" required placeholder="Seller's sign-up email" aria-label="Email for ${esc(x.name)}"><button class="btn sm">Give shop</button></div><div role="status"></div></form>`).join("")}`;
+  box.querySelectorAll("form").forEach((f) => (f.onsubmit = async (e) => {
+    e.preventDefault();
+    const shop = list.find((x) => x.id === f.dataset.o), email = f.querySelector("input").value.trim();
+    if (!confirm(`Give ${shop.name} to ${email}? They will control its prices, photos and WhatsApp number.`)) return;
+    const { error } = await sb.rpc("assign_shop", { s: shop.id, owner_email: email });
+    if (error) return void (f.querySelector("[role=status]").innerHTML = `<p class="msg">${esc(error.message)}</p>`);
+    owners(list.filter((x) => x !== shop));
+  }));
 }
 
 // ---------- 4. FEEDBACK ----------

@@ -76,4 +76,11 @@ ID photos must be deleted as soon as a seller is approved or rejected, and never
 2. The top shows shops waiting for approval. Tap **Review shops** to check them.
 3. Read new feedback, act on it, then tap **Mark as done**.
 
-A "visitor" is one phone or browser, counted once a day with a random number, never a name. The dashboard needs migration 005.
+A "visitor" is one phone or browser, counted once a day with a random number, never a name. The dashboard needs migration 004.
+
+## 9. Give one of the first shops to its owner
+
+1. Ask the seller to sign up on `seller.html` and confirm their email, but **not** to create a new shop.
+2. Ask them to send you that email **from the shop's own WhatsApp number**.
+3. On the dashboard, under "Shops without an owner", type the email next to the shop and tap **Give shop**.
+4. The seller logs in again and finds their shop and products waiting.

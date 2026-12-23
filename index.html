@@ -160,6 +160,7 @@ h1,h2,h3{line-height:1.1;margin:0;text-wrap:balance}
 <footer class="wrap foot">
   <span>© 2026 <b>Campus Mall</b> · UNZA</span>
   <button class="lnk" id="fbk" type="button">Give feedback</button>
+  <button class="lnk" id="prv" type="button">Privacy</button>
   <span>Built by <span class="nz">NAZON</span></span>
 </footer>
 
@@ -401,22 +402,27 @@ $("#q").oninput=render;$("#area").onchange=render;
    The key is the PUBLISHABLE one: the database only lets visitors see approved shops. */
 const DB="https://zpmwnopgeyhflhxtaqcq.supabase.co",KEY="sb_publishable_HF8JMiT7LPlK2MpJo_06jA_fLEupUUt";
 async function loadLive(){
-  const q="select=id,name,description,condition,details,compare_group,category_id,product_options(label,price,position),product_images(path,position),sellers!inner(id,slug,name,area,location,about,whatsapp,free_delivery,status,created_at)"
-    +"&sellers.status=eq.verified&is_sold=eq.false&in_stock=eq.true&order=created_at.desc";
+  const q="select=id,name,description,condition,details,compare_group,category_id,product_options(label,price,position),product_images(path,position),sellers!inner(id,slug,name,area,location,about,whatsapp,free_delivery,logo_path,status,created_at)"
+    +"&sellers.status=in.(verified,imported)&is_sold=eq.false&in_stock=eq.true&order=created_at.desc";
   const r=await fetch(DB+"/rest/v1/products?"+q,{headers:{apikey:KEY}});
   if(!r.ok)throw new Error("database "+r.status);
-  const by=(a,b)=>a.position-b.position,fresh=[];
+  const by=(a,b)=>a.position-b.position,fresh=[],live={},was={};
+  // "site:name.jpg" is a photo next to this file; anything else is in Supabase storage
+  const photo=p=>p.startsWith("site:")?p.slice(5):DB+"/storage/v1/object/public/listing-images/"+p;
+  for(const k in SELLERS)was[SELLERS[k].wa]=k;
   for(const d of await r.json()){
     const s=d.sellers;if(!s||!s.whatsapp||!d.product_options.length)continue;
-    SELLERS[s.slug]=SELLERS[s.slug]||{n:s.name,a:s.area,loc:s.location||"",dl:s.free_delivery,v:true,r:[0,0],rep:"",wa:s.whatsapp,about:s.about||"",
+    live[s.slug]=live[s.slug]||{n:s.name,a:s.area,loc:s.location||"",dl:s.free_delivery,v:s.status==="verified",r:[0,0],rep:"",wa:s.whatsapp,about:s.about||"",logo:s.logo_path?photo(s.logo_path):"",
       j:new Date(s.created_at).toLocaleDateString("en-GB",{month:"short",year:"numeric"})};
     fresh.push({id:nid++,dbId:d.id,name:d.name,cat:d.category_id,seller:s.slug,desc:d.description||"",cond:d.condition||"",det:d.details||[],g:d.compare_group||undefined,
-      opts:d.product_options.sort(by).map(o=>[o.label,Number(o.price)||0]),
-      img:d.product_images.sort(by).map(x=>DB+"/storage/v1/object/public/listing-images/"+x.path)});
+      opts:d.product_options.sort(by).map(o=>[o.label,Number(o.price)||0]),img:d.product_images.sort(by).map(x=>photo(x.path))});
   }
-  P=fresh.concat(P);
+  // A shop that is now in the database replaces its old copy written above (loan listings stay until we decide about them)
+  const moved=new Set();for(const k in live){moved.add(k);if(was[live[k].wa])moved.add(was[live[k].wa])}
+  P=fresh.concat(P.filter(p=>p.loan||!moved.has(p.seller)));
+  Object.assign(SELLERS,live);
 }
-/* ---- counting and feedback (needs migration 005; if it fails, the mall still works) ---- */
+/* ---- counting and feedback (needs migration 004; if it fails, the mall still works) ---- */
 const call=(fn,body)=>fetch(DB+"/rest/v1/"+fn,{method:"POST",keepalive:true,headers:{apikey:KEY,"Content-Type":"application/json",Prefer:"return=minimal"},body:JSON.stringify(body)});
 // Count a tap on "Order on WhatsApp": which shop and product, never who the buyer is
 function countTap(p,o){call("rpc/log_tap",{shop:p.seller,product:p.name,opt:o[0],pid:p.dbId||null}).catch(()=>{})}
@@ -426,6 +432,15 @@ function countTap(p,o){call("rpc/log_tap",{shop:p.seller,product:p.name,opt:o[0]
   let v=localStorage.getItem("cm_visitor");if(!v){v=crypto.randomUUID();localStorage.setItem("cm_visitor",v)}
   if((await call("rpc/log_visit",{v})).ok)localStorage.setItem("cm_visit_day",today);
 }catch(e){}})();
+// Privacy note, opened from the footer
+$("#prv").onclick=()=>{
+  $("#sheet").innerHTML=`<button class="x" id="x" aria-label="Close">×</button><div class="sb"><h2>Privacy</h2>
+    <p style="margin:0"><b>Buyers.</b> You don't need an account. Your phone keeps a random number so we can count visits once a day. We don't store your name, phone number or location with it. When you tap Order, we count which shop and product it was, not who you are. Your order goes straight to the seller on WhatsApp.</p>
+    <p style="margin:0"><b>Sellers.</b> We keep your name, email and shop details to run your shop. Your shop name, location and WhatsApp number are shown to buyers. Only our admins can see your ID photo, and we delete it after we check it.</p>
+    <p style="margin:0"><b>Feedback.</b> We keep what you write, and your number only if you give it.</p>
+    <p style="margin:0">We don't sell your information. To see, correct or delete yours, email <a href="mailto:campusmall9@gmail.com">campusmall9@gmail.com</a>.</p></div>`;
+  $("#x").onclick=close;showSheet();
+};
 // Feedback form, opened from the footer
 $("#fbk").onclick=()=>{
   let mood=0;
@@ -460,6 +475,7 @@ let opened=openWanted();
 // If the database can't be reached, the shops above still show
 loadLive().then(()=>{render();if(!opened)openWanted()}).catch(e=>console.warn("Live shops not loaded:",e.message));
 drawCats();if(!sel)render();
+window.mallItems=P; // lets the welcome screen show real products
 }
 /* installable app */
 {
@@ -551,14 +567,12 @@ try{if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serv
   if (seen && !location.search.includes("welcome")) return; // add ?welcome to the link to see it again
 
   const w = document.getElementById("welcome");
-  // Real data from the mall when available, otherwise a small sample
-  const hasData = typeof P !== "undefined" && typeof SELLERS !== "undefined";
-  const items = hasData ? P : [];
+  // Real products from the mall
+  const items = window.mallItems || [];
   let deals = items
     .map((p) => [p.name, Math.min(...(p.opts || []).map((o) => o[1]).filter(Boolean))])
     .filter((d) => isFinite(d[1]));
-  if (!deals.length) deals = [["Samsung Galaxy A05s", 3350], ["Spanish curls", 45], ["HP EliteBook 840 G8", 5500], ["Professional CV", 70],
-    ["Haircut", 30], ["Wireless earbuds", 150], ["Power bank 20,000mAh", 400], ["Dell Latitude E4310", 1900], ["Flash disk 32GB", 120], ["Bone straight", 120]];
+  if (!deals.length) w.querySelector(".wl-ticker").hidden = true; // never show made-up products
   deals = deals.sort(() => Math.random() - 0.5).slice(0, 14);
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const chips = deals.map(([n, v]) => `<span>${esc(n)}<b>K${v.toLocaleString()}</b></span>`).join("");
