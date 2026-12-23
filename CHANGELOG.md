@@ -2,6 +2,11 @@
 
 One entry per release, newest first. The version matches `VERSION` in `sw.js`.
 
+## v36 · December 2026
+- New `admin.html`: visitors, order taps, shops, products and feedback, for super admins only (needs migration 005)
+- "Give feedback" link at the bottom of the mall
+- Order taps are counted for every shop
+
 ## v35 · December 2026
 - Sellers can edit a product: name, prices, options, description and photos
 - Sellers can edit their shop details

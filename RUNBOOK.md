@@ -69,3 +69,11 @@ ID photos must be deleted as soon as a seller is approved or rejected, and never
 1. Hide the shop (remove it from `index.html`, or set it to rejected in Supabase).
 2. Contact the seller and give them a chance to respond.
 3. Keep a short note of what happened and what was decided.
+
+## 8. Admin dashboard
+
+1. Open https://trumax187.github.io/campus-mall/admin.html and log in with your own super admin account.
+2. The top shows shops waiting for approval. Tap **Review shops** to check them.
+3. Read new feedback, act on it, then tap **Mark as done**.
+
+A "visitor" is one phone or browser, counted once a day with a random number, never a name. The dashboard needs migration 005.

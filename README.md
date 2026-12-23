@@ -25,6 +25,7 @@ If you are new to the project, read these in order:
 | --- | --- |
 | `index.html` | The mall that buyers see: shops, products, search, welcome screen |
 | `seller.html` | Seller login, sign-up, shop dashboard and the admin page |
+| `admin.html` | Admin dashboard: visitors, order taps, shops and feedback (super admins only) |
 | `sw.js` | Service worker: offline support and app updates |
 | `manifest.json` | App name, colours and icons, so phones can install it |
 | `icon-*.png`, `maskable-*.png`, `apple-touch-icon.png` | App icons |

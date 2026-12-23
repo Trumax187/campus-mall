@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Admin dashboard · Campus Mall</title>
+<meta name="theme-color" content="#0d5c36">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* Same colours as the mall. --bar is the chart colour, with its own step for dark mode */
+:root{color-scheme:light dark;--bg:light-dark(#f4f6f2,#0c1410);--card:light-dark(#fff,#15201a);--ink:light-dark(#122018,#e9f1ec);--mute:light-dark(#5b6b61,#9db0a4);--line:light-dark(#dfe6e0,#26342b);--g:#0d5c36;--g2:light-dark(#e3f1e8,#173826);--bar:light-dark(#1a7a4b,#3fae74)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Plus Jakarta Sans",system-ui,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}
+h1,h2{line-height:1.2;margin:0}h1{font-size:24px}h2{font-size:18px}
+.bar{background:var(--g);color:#fff;padding:14px 16px}.bar a{color:#fff;text-decoration:none;font-weight:800;font-size:20px}
+.wrap{max-width:920px;margin:0 auto;padding:16px;display:grid;gap:14px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.tile b{display:block;font-size:32px;line-height:1.15;font-weight:800}
+.note{font-size:14px;color:var(--mute);margin:0}
+.btn{display:inline-block;border:0;border-radius:12px;background:var(--g);color:#fff;font-weight:800;padding:10px 16px;text-decoration:none}
+.btn.alt{background:var(--g2);color:var(--ink)}.btn.sm{padding:7px 12px;font-size:14px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+/* bar chart: 14 columns, the hover target is the whole column */
+.chart{display:flex;height:130px;margin-top:22px;border-bottom:1px solid var(--line)}
+.col{flex:1;display:flex;align-items:flex-end;justify-content:center;border:0;background:none;padding:0 1px;position:relative;height:100%}
+.col i{display:block;width:100%;max-width:18px;background:var(--bar);border-radius:4px 4px 0 0}
+.col:hover,.col:focus-visible{background:var(--g2);outline:0}
+.col span{display:none;position:absolute;bottom:100%;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--card);font-size:13px;padding:3px 8px;border-radius:8px;white-space:nowrap;z-index:2}
+.col:hover span,.col:focus span{display:block}
+.col:nth-child(-n+3) span{left:0;transform:none}.col:nth-last-child(-n+3) span{left:auto;right:0;transform:none}
+.ends{display:flex;justify-content:space-between}
+table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
+td,th{padding:8px 0;border-top:1px solid var(--line);text-align:left}td:last-child,th:last-child{text-align:right}
+th{font-weight:600;color:var(--mute);border-top:0}
+summary{cursor:pointer;color:var(--mute);font-size:14px;margin-top:10px}
+.fb{border-top:1px solid var(--line);padding:12px 0}.fb p{margin:4px 0;white-space:pre-wrap;overflow-wrap:anywhere}.fb.done{opacity:.6}
+.msg{padding:10px 12px;border-radius:10px;background:#fde7e5;color:#a02318;font-size:14px}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
+</head>
+<body>
+<div class="bar"><a href="./">Campus Mall · Admin</a></div>
+<main class="wrap" id="app"><p class="note">Loading…</p></main>
+<script>
+/* =============================================================
+   CAMPUS MALL · ADMIN DASHBOARD
+   1. Settings and helpers   2. Charts   3. Dashboard   4. Feedback   5. Start
+   Hiding this page is not the security: the DATABASE refuses to give
+   these numbers to anyone who is not a super admin (migration 005).
+   ============================================================= */
+// ---------- 1. SETTINGS AND HELPERS ----------
+const SB_URL = "https://zpmwnopgeyhflhxtaqcq.supabase.co";
+const SB_KEY = "sb_publishable_HF8JMiT7LPlK2MpJo_06jA_fLEupUUt"; // publishable key: meant to be public
+const sb = supabase.createClient(SB_URL, SB_KEY);
+const $ = (s) => document.querySelector(s), app = $("#app");
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const n = (v) => Number(v || 0).toLocaleString();
+const dayName = (d) => new Date(d + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+
+// ---------- 2. CHARTS ----------
+// One bar per day for the last 14 days. Tap or hover a bar to read it; the table has every number.
+function chart(title, days, key, unit) {
+  const max = Math.max(1, ...days.map((d) => d[key]));
+  return `<div class="card"><h2>${title}</h2><p class="note">Last 14 days</p>
+    <div class="chart">${days.map((d) => `<button class="col" aria-label="${dayName(d.day)}: ${n(d[key])} ${unit}"><span>${dayName(d.day)}: <b>${n(d[key])}</b></span><i style="height:${(d[key] / max) * 100}%"></i></button>`).join("")}</div>
+    <div class="ends note"><span>${dayName(days[0].day)}</span><span>Today</span></div>
+    <details><summary>Show as a table</summary><table><tr><th>Day</th><th>${unit}</th></tr>${[...days].reverse().map((d) => `<tr><td>${dayName(d.day)}</td><td>${n(d[key])}</td></tr>`).join("")}</table></details></div>`;
+}
+
+// ---------- 3. DASHBOARD ----------
+const tile = (label, value, small) => `<div class="card tile"><p class="note">${label}</p><b>${n(value)}</b><p class="note">${small}</p></div>`;
+
+async function dashboard() {
+  const [st, fb] = await Promise.all([
+    sb.rpc("admin_stats"),
+    sb.from("feedback").select("*").order("is_done").order("created_at", { ascending: false }).limit(50),
+  ]);
+  const bad = st.error || fb.error;
+  if (bad) {
+    const missing = /could not find|does not exist|schema cache/i.test(bad.message);
+    app.innerHTML = `<div class="card"><h2>${missing ? "The dashboard isn't switched on yet" : "Couldn't load the numbers"}</h2><p class="note">${missing ? "Migration 005 has not been run in Supabase." : esc(bad.message)}</p><p><button class="btn" id="again">Try again</button></p></div>`;
+    $("#again").onclick = dashboard; return;
+  }
+  const s = st.data;
+  app.innerHTML = `
+    <div class="top"><h1>Dashboard</h1><button class="btn alt sm" id="again">Refresh</button></div>
+    ${s.shops_pending ? `<div class="card top"><div><h2>${n(s.shops_pending)} shop${s.shops_pending == 1 ? "" : "s"} waiting for approval</h2><p class="note">Check the ID, then approve or reject.</p></div><a class="btn" href="seller.html?admin">Review shops</a></div>` : ""}
+    <div class="tiles">
+      ${tile("Visitors today", s.visitors_today, `${n(s.visitors_7)} in 7 days · ${n(s.visitors_all)} in total`)}
+      ${tile("Order taps today", s.taps_today, `${n(s.taps_7)} in 7 days · ${n(s.taps_all)} in total`)}
+      ${tile("Live seller shops", s.shops_live, `${n(s.shops_pending)} pending · ${n(s.shops_rejected)} rejected`)}
+      ${tile("Products from sellers", s.products_live, `${n(s.accounts)} accounts created`)}
+    </div>
+    <div class="two">${chart("Visitors", s.days, "visitors", "Visitors")}${chart("Order taps", s.days, "taps", "Order taps")}</div>
+    <div class="card"><h2>Shops with the most order taps</h2><p class="note">Last 30 days</p>
+      ${s.top_shops.length ? `<table>${s.top_shops.map((t) => `<tr><td>${esc(t.shop)}</td><td>${n(t.taps)}</td></tr>`).join("")}</table>` : `<p class="note">No order taps yet.</p>`}</div>
+    <div class="card" id="fb"></div>
+    <p class="note">A visitor is one phone or computer browser, counted once a day without a name. An order tap means someone opened WhatsApp to order; it doesn't prove they bought. Shops still written inside index.html aren't in the shop and product totals.</p>`;
+  $("#again").onclick = dashboard;
+  feedback(fb.data);
+}
+
+// ---------- 4. FEEDBACK ----------
+const MOOD = { 1: "🙁 Bad", 2: "😐 Okay", 3: "🙂 Good" };
+function feedback(list) {
+  $("#fb").innerHTML = `<h2>Feedback</h2>` + (list.length ? list.map((f) => `
+    <div class="fb ${f.is_done ? "done" : ""}"><b>${MOOD[f.mood]}</b> <span class="note">· ${new Date(f.created_at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}${f.contact ? " · " + esc(f.contact) : ""}</span>
+      <p>${esc(f.message)}</p><button class="btn alt sm" data-f="${f.id}" data-v="${!f.is_done}">${f.is_done ? "Mark as not done" : "Mark as done"}</button></div>`).join("") : `<p class="note">No feedback yet.</p>`);
+  $("#fb").querySelectorAll("[data-f]").forEach((b) => (b.onclick = async () => {
+    b.disabled = true;
+    const { error } = await sb.from("feedback").update({ is_done: b.dataset.v === "true" }).eq("id", b.dataset.f);
+    if (error) { b.disabled = false; return b.insertAdjacentHTML("afterend", `<p class="msg">${esc(error.message)}</p>`); }
+    list.find((f) => f.id === b.dataset.f).is_done = b.dataset.v === "true";
+    feedback(list);
+  }));
+}
+
+// ---------- 5. START: only super admins get past here ----------
+(async () => {
+  const { data } = await sb.auth.getSession();
+  const user = data.session?.user;
+  if (!user) return void (app.innerHTML = `<div class="card"><h2>Log in first</h2><p class="note">Use your super admin email and password.</p><p><a class="btn" href="seller.html?next=admin">Log in</a></p></div>`);
+  const { data: p, error } = await sb.from("profiles").select("role").eq("id", user.id).maybeSingle();
+  if (error) return void (app.innerHTML = `<div class="card"><h2>Couldn't connect</h2><p class="note">Check your data and reload the page.</p></div>`);
+  if (p?.role !== "super_admin") return void (app.innerHTML = `<div class="card"><h2>Admins only</h2><p class="note">You're logged in as ${esc(user.email)}, which is not an admin account.</p><p><a class="btn" href="seller.html">Go to my shop</a></p></div>`);
+  dashboard();
+})();
+</script>
+</body>
+</html>
