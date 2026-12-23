@@ -1,0 +1,23 @@
+# secrets
+.env
+.env.*
+!.env.example
+
+# dependencies and tooling
+node_modules/
+.vscode/
+
+# local backend scripts and exports
+campus-mall-backend/
+migrate.mjs
+*.log
+
+# operating system clutter
+.DS_Store
+Thumbs.db
+
+#database backups
+
+backups/
+*.dump
+*.csv
