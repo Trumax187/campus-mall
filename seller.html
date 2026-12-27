@@ -4,11 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Seller account · Campus Mall UNZA</title>
+<script src="home.js"></script>
 <meta name="theme-color" content="#0d5c36">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="preload" href="font-jakarta.woff2" as="font" type="font/woff2" crossorigin>
+<style>@font-face{font-family:"Plus Jakarta Sans";src:url(font-jakarta.woff2) format("woff2");font-weight:200 800;font-display:swap}</style>
 <style>
 /* Same colours as the mall (index.html) */
 :root{color-scheme:light dark;--bg:light-dark(#f4f6f2,#0c1410);--card:light-dark(#fff,#15201a);--ink:light-dark(#122018,#e9f1ec);--mute:light-dark(#5b6b61,#9db0a4);--line:light-dark(#dfe6e0,#26342b);--g:#0d5c36;--g2:light-dark(#e3f1e8,#173826);--gold:#f2b705;--bad:#b3261e}
@@ -55,11 +56,11 @@ input[type=checkbox]{display:inline;width:auto;margin:0 8px 0 0}
 .rules li.ok{color:var(--ink);font-weight:600}.rules li.ok::before{content:"✓"}
 </style>
 <!-- Supabase's JavaScript library: lets this page log people in and read/write the database -->
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
+<script src="supabase-2.121.0.js"></script><!-- the official Supabase library, version 2.121.0, kept here so the page does not depend on another website -->
 </head>
 <body>
 <div class="bar"><a href="./">Campus Mall · Seller account</a></div>
-<main class="wrap" id="app"><p class="note">Loading…</p></main>
+<main class="wrap" id="app"><p class="note">Loading… If this takes long, check your data and <a href="">try again</a>.</p></main>
 
 <script>
 /* =============================================================
@@ -89,8 +90,8 @@ const app = $("#app");
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const show = (html) => { app.innerHTML = html; scrollTo(0, 0); };
 const say = (el, text, bad) => { el.innerHTML = text ? `<div class="msg ${bad ? "err" : ""}">${esc(text)}</div>` : ""; };
-// "site:name.jpg" is a photo on GitHub (first shops, migration 005); anything else is in Supabase storage
-const imgUrl = (path) => path.startsWith("site:") ? path.slice(5) : sb.storage.from("listing-images").getPublicUrl(path).data.publicUrl;
+// The first shops' photos ("site:" or "migrated/") are next to this file; anything else is in Supabase storage
+const imgUrl = (path) => path.startsWith("site:") ? path.slice(5) : path.startsWith("migrated/") ? path.slice(9) : sb.storage.from("listing-images").getPublicUrl(path).data.publicUrl;
 
 // 0977 123 456 or +260 977... → 260977123456 (the format the database expects)
 function waNumber(raw) {
@@ -122,6 +123,10 @@ function compress(file, max = 1000) {
     img.src = URL.createObjectURL(file);
   });
 }
+
+// Every photo has a small copy for the mall's grid: "123-0.jpg" and "123-0.s.jpg". Buyers use less data.
+const smallPath = (path) => path.replace(/\.jpg$/, ".s.jpg");
+const withSmall = (paths) => paths.flatMap((p) => [p, smallPath(p)]);
 
 // Turn Supabase's technical errors into plain English
 function friendly(err) {
@@ -161,6 +166,7 @@ function viewAuth(mode = "login") {
       ${mode !== "forgot" ? `<label for="pw">${mode === "reset" ? "New password" : "Password"}</label>
         <span class="pw"><input id="pw" type="password" required autocapitalize="none" spellcheck="false" autocomplete="${mode === "login" ? "current-password" : "new-password"}"><button type="button" class="eye" id="eye" aria-label="Show password" aria-pressed="false">${EYE}</button></span>
         ${mode !== "login" ? `<ul class="rules" id="rules">${PW_RULES.map((r) => `<li>${r[0]}</li>`).join("")}</ul>` : ""}` : ""}
+      ${mode === "signup" ? `<p class="note" style="margin:14px 0 0">By creating an account you agree to our <a href="terms.html" target="_blank" rel="noopener">rules and privacy note</a>.</p>` : ""}
       <button class="btn" id="go">${{ login: "Log in", signup: "Create account", forgot: "Send reset link", reset: "Save new password" }[mode]}</button>
     </form>
     <div id="out"></div>
@@ -373,7 +379,7 @@ async function viewDashboard() {
     if (error) return say($("#out"), friendly(error), true);
     // Remove its photos too, so they don't fill up our storage
     const paths = (items.find((p) => p.id === b.dataset.del)?.product_images || []).map((i) => i.path).filter((x) => !x.startsWith("site:"));
-    if (paths.length) await sb.storage.from("listing-images").remove(paths);
+    if (paths.length) await sb.storage.from("listing-images").remove(withSmall(paths));
     viewDashboard();
   }));
 }
@@ -467,7 +473,7 @@ function viewProduct(p = null) {
         const x = await sb.from("product_images").delete().eq("product_id", savedId).in("path", paths);
         if (x.error) throw x.error;
         const mine = paths.filter((x) => !x.startsWith("site:"));
-        if (mine.length) await sb.storage.from("listing-images").remove(mine);
+        if (mine.length) await sb.storage.from("listing-images").remove(withSmall(mine));
         removed.length = 0;
       }
       // 5d. New photos: shrink, upload to the public bucket, then record where they are
@@ -477,6 +483,8 @@ function viewProduct(p = null) {
         const position = kept.length ? Math.max(...kept.map((k) => k.position)) + 1 : 0;
         const up = await sb.storage.from("listing-images").upload(path, await compress(f), { contentType: "image/jpeg" });
         if (up.error) throw up.error;
+        // If the small copy fails, the mall simply shows the big photo
+        await sb.storage.from("listing-images").upload(smallPath(path), await compress(f, 420), { contentType: "image/jpeg" });
         const im = await sb.from("product_images").insert({ product_id: savedId, path, position });
         if (im.error) throw im.error;
         sent.add(f); kept.push({ path, position });
@@ -633,7 +641,7 @@ async function viewAdmin() {
       <div class="item" style="display:block">
         <b>${esc(s.name)}</b>
         <div class="note">${esc(s.area)}${s.location ? " · " + esc(s.location) : ""} · WhatsApp ${esc(s.whatsapp)} · ${new Date(s.created_at).toLocaleDateString()}</div>
-        <div class="note">${!ver(s) ? "No ID uploaded yet" : !ver(s).document_path ? "ID checked before. Changed their shop name or WhatsApp number: check it's still them." : ver(s).id_type === "student_id" ? "Student ID uploaded" : "Other ID uploaded"}</div>
+        <div class="note">${!ver(s) ? "No ID uploaded yet" : !ver(s).document_path ? "ID checked before. An admin took the shop off the mall, or they changed their name or number." : ver(s).id_type === "student_id" ? "Student ID uploaded" : "Other ID uploaded"}</div>
         <div class="row" style="margin-top:8px">
           ${ver(s)?.document_path ? `<button class="btn alt sm" data-id="${esc(ver(s).document_path)}">View ID</button>` : ""}
           <button class="btn sm" data-ok="${s.id}">Approve</button>
@@ -660,8 +668,10 @@ async function viewAdmin() {
   }));
   const decide = (id, status) => async () => {
     const check = ver(list.find((s) => s.id === id)), path = check?.document_path;
-    if (status === "verified" && !check && !confirm("This seller has not sent an ID. Approve anyway?")) return;
-    const { error } = await sb.rpc("set_seller_status", { s: id, new_status: status });
+    // "Verified" is a promise that we checked an ID. Without one the shop can open, but with no badge ("imported").
+    const noId = status === "verified" && !check;
+    if (noId && !confirm("This shop never sent an ID. It will open without the Verified badge. Open it?")) return;
+    const { error } = await sb.rpc("set_seller_status", { s: id, new_status: noId ? "imported" : status });
     if (error) return say($("#out"), friendly(error), true);
     // We promised sellers their ID is deleted after the check. Needs migration 004.
     let gone = true;

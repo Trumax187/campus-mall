@@ -5,10 +5,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Admin dashboard · Campus Mall</title>
+<script src="home.js"></script>
 <meta name="theme-color" content="#0d5c36">
 <link rel="icon" href="icon-192.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="preload" href="font-jakarta.woff2" as="font" type="font/woff2" crossorigin>
+<style>@font-face{font-family:"Plus Jakarta Sans";src:url(font-jakarta.woff2) format("woff2");font-weight:200 800;font-display:swap}</style>
 <style>
 /* Same colours as the mall. --bar is the chart colour, with its own step for dark mode */
 :root{color-scheme:light dark;--bg:light-dark(#f4f6f2,#0c1410);--card:light-dark(#fff,#15201a);--ink:light-dark(#122018,#e9f1ec);--mute:light-dark(#5b6b61,#9db0a4);--line:light-dark(#dfe6e0,#26342b);--g:#0d5c36;--g2:light-dark(#e3f1e8,#173826);--bar:light-dark(#1a7a4b,#3fae74)}
@@ -39,15 +40,15 @@ table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:ta
 td,th{padding:8px 0;border-top:1px solid var(--line);text-align:left}td:last-child,th:last-child{text-align:right}
 th{font-weight:600;color:var(--mute);border-top:0}
 summary{cursor:pointer;color:var(--mute);font-size:14px;margin-top:10px}
-.fb{border-top:1px solid var(--line);padding:12px 0}.fb p{margin:4px 0;white-space:pre-wrap;overflow-wrap:anywhere}.fb.done{opacity:.6}
+.note+.fb{margin-top:12px}.fb{border-top:1px solid var(--line);padding:12px 0}.fb p{margin:4px 0;white-space:pre-wrap;overflow-wrap:anywhere}.fb.done{opacity:.6}
 .give{display:flex;gap:8px;margin-top:6px}.give input{flex:1;font:inherit;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:inherit}
 .msg{padding:10px 12px;border-radius:10px;background:#fde7e5;color:#a02318;font-size:14px}
 </style>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
+<script src="supabase-2.121.0.js"></script><!-- the official Supabase library, version 2.121.0, kept here so the page does not depend on another website -->
 </head>
 <body>
 <div class="bar"><a href="./">Campus Mall · Admin</a></div>
-<main class="wrap" id="app"><p class="note">Loading…</p></main>
+<main class="wrap" id="app"><p class="note">Loading… If this takes long, check your data and <a href="">try again</a>.</p></main>
 <script>
 /* =============================================================
    CAMPUS MALL · ADMIN DASHBOARD
@@ -78,12 +79,14 @@ function chart(title, days, key, unit) {
 const tile = (label, value, small) => `<div class="card tile"><p class="note">${label}</p><b>${n(value)}</b><p class="note">${small}</p></div>`;
 
 async function dashboard() {
-  const [st, fb, im] = await Promise.all([
+  const [st, fb, im, gv] = await Promise.all([
     sb.rpc("admin_stats"),
     sb.from("feedback").select("*").order("is_done").order("created_at", { ascending: false }).limit(50),
-    sb.from("sellers").select("id,name,whatsapp,owner_id").eq("status", "imported").order("name"), // the first shops (migration 005)
+    sb.from("sellers").select("id,name,whatsapp,owner_id,status").in("status", ["verified", "imported"]).order("name"), // every live shop
+    // shops given to an owner (migration 005)
+    sb.from("shop_assignments").select("seller_id,assigned_at,sellers(name),profiles!shop_assignments_owner_id_fkey(full_name)").is("unassigned_at", null).order("assigned_at", { ascending: false }),
   ]);
-  const first = im.data || [];
+  const live = im.data || [];
   const bad = st.error || fb.error;
   if (bad) {
     const missing = /could not find|does not exist|schema cache/i.test(bad.message);
@@ -104,11 +107,17 @@ async function dashboard() {
     <div class="card"><h2>Shops with the most order taps</h2><p class="note">Last 30 days</p>
       ${s.top_shops.length ? `<table>${s.top_shops.map((t) => `<tr><td>${esc(t.shop)}</td><td>${n(t.taps)}</td></tr>`).join("")}</table>` : `<p class="note">No order taps yet.</p>`}</div>
     <div class="card" id="own" hidden></div>
+    <div class="card" id="given" hidden></div>
+    <div class="card" id="live" hidden></div>
     <div class="card" id="fb"></div>
     <p class="note">A visitor is one phone or computer browser, counted once a day without a name. An order tap means someone opened WhatsApp to order; it doesn't prove they bought.</p>`;
   $("#again").onclick = dashboard;
   feedback(fb.data);
-  owners(first.filter((x) => !x.owner_id));
+  owners(live.filter((x) => !x.owner_id && x.status === "imported"));
+  given(gv.data || []);
+  // PGRST205 = migration 005 is not on this database yet. Anything else is a real problem, so show it.
+  if (gv.error && gv.error.code !== "PGRST205") { $("#given").hidden = false; $("#given").innerHTML = `<h2>Shops given to owners</h2><p class="msg">Could not load this list: ${esc(gv.error.message)}</p>`; }
+  liveShops(live);
 }
 
 // ---------- 3b. GIVE THE FIRST SHOPS TO THEIR OWNERS ----------
@@ -125,16 +134,56 @@ function owners(list) {
     if (!confirm(`Give ${shop.name} to ${email}? They will control its prices, photos and WhatsApp number.`)) return;
     const { error } = await sb.rpc("assign_shop", { s: shop.id, owner_email: email });
     if (error) return void (f.querySelector("[role=status]").innerHTML = `<p class="msg">${esc(error.message)}</p>`);
-    owners(list.filter((x) => x !== shop));
+    dashboard();
+  }));
+}
+
+// ---------- 3c. UNDO: take a shop back from the wrong person ----------
+function given(list) {
+  const box = $("#given"); box.hidden = !list.length;
+  if (!list.length) return;
+  box.innerHTML = `<h2>Shops given to owners (${list.length})</h2>
+    <p class="note">Gave a shop to the wrong person? Undo puts back its old name, number and details.</p>
+    ${list.map((x) => `<div class="fb" data-g="${x.seller_id}"><div class="top"><div><b>${esc(x.sellers?.name)}</b><div class="note">${x.profiles?.full_name ? esc(x.profiles.full_name) + " · " : ""}${dayName(x.assigned_at.slice(0, 10))}</div></div><button class="btn alt sm">Undo</button></div><div role="status"></div></div>`).join("")}`;
+  box.querySelectorAll("[data-g]").forEach((el) => (el.querySelector("button").onclick = async () => {
+    const id = el.dataset.g, name = list.find((x) => x.seller_id === id).sellers?.name;
+    if (!confirm(`Take ${name} back from this person? Their changes to the shop are undone. If they sent an ID photo, it is deleted.`)) return;
+    const say = (m) => (el.querySelector("[role=status]").innerHTML = `<p class="msg">${esc(m)}</p>`);
+    // The database refuses to undo while that person's ID photo is still stored, so delete it first
+    const v = await sb.from("seller_verifications").select("document_path").eq("seller_id", id).maybeSingle();
+    if (v.data?.document_path) {
+      const rm = await sb.storage.from("seller-ids").remove([v.data.document_path]);
+      if (rm.error) return say("Could not delete their ID photo: " + rm.error.message);
+    }
+    const { error } = await sb.rpc("unassign_shop", { s: id });
+    if (error) return say(error.message);
+    dashboard();
+  }));
+}
+
+// ---------- 3d. LIVE SHOPS: take one off the mall quickly, for example after a scam report ----------
+function liveShops(list) {
+  const box = $("#live"); box.hidden = !list.length;
+  if (!list.length) return;
+  box.innerHTML = `<h2>Live shops (${list.length})</h2>
+    <p class="note">Take a shop off the mall straight away if buyers report it. It moves to "waiting for approval", where you can put it back or reject it.</p>
+    <details><summary>Show the shops</summary>${list.map((x) => `<div class="fb" data-h="${x.id}"><div class="top"><div><b>${esc(x.name)}</b><div class="note">+${esc(x.whatsapp)}</div></div><button class="btn alt sm">Take off the mall</button></div><div role="status"></div></div>`).join("")}</details>`;
+  box.querySelectorAll("[data-h]").forEach((el) => (el.querySelector("button").onclick = async () => {
+    const x = list.find((y) => y.id === el.dataset.h);
+    if (!confirm(`Take ${x.name} off the mall? Buyers stop seeing it straight away.`)) return;
+    const { error } = await sb.rpc("set_seller_status", { s: x.id, new_status: "pending" });
+    if (error) return void (el.querySelector("[role=status]").innerHTML = `<p class="msg">${esc(error.message)}</p>`);
+    dashboard();
   }));
 }
 
 // ---------- 4. FEEDBACK ----------
 const MOOD = { 1: "🙁 Bad", 2: "😐 Okay", 3: "🙂 Good" };
+const NEED = "LOOKING FOR: "; // sent by the "I need this" button when a search finds nothing
 function feedback(list) {
   $("#fb").innerHTML = `<h2>Feedback</h2>` + (list.length ? list.map((f) => `
-    <div class="fb ${f.is_done ? "done" : ""}"><b>${MOOD[f.mood]}</b> <span class="note">· ${new Date(f.created_at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}${f.contact ? " · " + esc(f.contact) : ""}</span>
-      <p>${esc(f.message)}</p><button class="btn alt sm" data-f="${f.id}" data-v="${!f.is_done}">${f.is_done ? "Mark as not done" : "Mark as done"}</button></div>`).join("") : `<p class="note">No feedback yet.</p>`);
+    <div class="fb ${f.is_done ? "done" : ""}"><b>${f.message.startsWith(NEED) ? "🔎 A buyer is looking for" : MOOD[f.mood]}</b> <span class="note">· ${new Date(f.created_at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}${f.contact ? " · " + esc(f.contact) : ""}</span>
+      <p>${esc(f.message.replace(NEED, ""))}</p><button class="btn alt sm" data-f="${f.id}" data-v="${!f.is_done}">${f.is_done ? "Mark as not done" : "Mark as done"}</button></div>`).join("") : `<p class="note">No feedback yet.</p>`);
   $("#fb").querySelectorAll("[data-f]").forEach((b) => (b.onclick = async () => {
     b.disabled = true;
     const { error } = await sb.from("feedback").update({ is_done: b.dataset.v === "true" }).eq("id", b.dataset.f);
