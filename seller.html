@@ -689,7 +689,32 @@ async function viewAdmin() {
     viewAdmin();
   }));
   app.querySelectorAll("[data-ok]").forEach((b) => (b.onclick = decide(b.dataset.ok, "verified")));
-  app.querySelectorAll("[data-no]").forEach((b) => (b.onclick = decide(b.dataset.no, "rejected")));
+  app.querySelectorAll("[data-no]").forEach((b) => {
+  b.onclick = async () => {
+    const seller = list.find((s) => s.id === b.dataset.no);
+    if (!seller) return;
+
+    const reason = prompt("Enter the reason for rejecting " + seller.name + ":");
+    if (!reason || !reason.trim()) return;
+
+    const phone = waNumber(seller.whatsapp);
+    if (!phone) return say($("#out"), "Seller WhatsApp number is missing or invalid.", true);
+
+    const message =
+      "Hello " + seller.name + ",\n\n" +
+      "Thank you for applying to Campus Mall.\n\n" +
+      "Your shop application was not approved for the following reason:\n" +
+      reason.trim() + "\n\n" +
+      "Please correct the issue and contact Campus Mall when ready to resubmit.\n\n" +
+      "Campus Mall Team";
+
+    window.open("https://wa.me/" + phone + "?text=" + encodeURIComponent(message), "_blank");
+
+    if (!confirm("After sending the WhatsApp message, return here and confirm the rejection. Continue?")) return;
+
+    await decide(seller.id, "rejected")();
+  };
+});
 }
 
 // ---------- START: decide which screen to show ----------
