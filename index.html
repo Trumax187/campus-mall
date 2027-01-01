@@ -468,7 +468,8 @@ $("#q").oninput=render;$("#area").onchange=render;
    The key is the PUBLISHABLE one: the database only lets visitors see approved shops. */
 const DB="https://zpmwnopgeyhflhxtaqcq.supabase.co",KEY="sb_publishable_HF8JMiT7LPlK2MpJo_06jA_fLEupUUt";
 // Loan listings are not in the database. Change true to false to take all of them off the mall.
-const SHOW_LOANS=true;
+const SHOW_LOANS=false;
+if(!SHOW_LOANS)P=P.filter(p=>!p.loan); // also removes loans from the backup list
 const BUCKET=DB+"/storage/v1/object/public/listing-images/";
 // Where a photo is. The first shops' photos are also next to this file, which saves our Supabase data allowance.
 const photo=p=>p.startsWith("site:")?p.slice(5):p.startsWith("migrated/")?[p.slice(9),BUCKET+p]:BUCKET+p;
