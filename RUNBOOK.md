@@ -30,7 +30,7 @@ New sellers add their own products on `seller.html`. Only the first shops, which
 1. Open https://trumax187.github.io/campus-mall/seller.html and log in with your super admin account.
 2. The admin section lists **pending** shops.
 3. Tap **View ID**. Check the name matches and the photo is a real ID.
-4. Tap **Approve** or **Reject**. If you reject, tell the seller why on WhatsApp.
+4. Tap **Approve** or **Reject**. If you reject, send the seller the reason on WhatsApp **the same day** (see section 12). Once migration `006` is live, also type the reason in the box, so the seller sees it when they log in.
 5. Make sure the ID photo is deleted (section 4).
 
 ## 4. Delete ID photos after review
@@ -39,7 +39,7 @@ ID photos must be deleted as soon as a seller is approved or rejected, and never
 
 1. Supabase → **Storage** → `seller-ids`.
 2. Open the folder for that seller's user ID and delete the photo.
-3. *(Gabriel is setting up an automatic clean-up. When it is ready, write how it works here.)*
+3. The clean-up is **not automatic yet**. Until it is, delete each photo by hand as above. The database keeps a list of documents that are past 7 days (`id_documents_due`, visible only to the backend).
 
 ## 5. Help a seller who cannot log in
 
@@ -49,9 +49,12 @@ ID photos must be deleted as soon as a seller is approved or rejected, and never
 
 ## 6. Weekly backup (every Sunday, before the meeting)
 
-1. Supabase → **Database** → **Backups**. On the free plan, export the data instead: Gabriel to write the exact steps here.
-2. Save the file in the team's private backup folder, named `campus-mall-backup-YYYY-MM-DD`.
+The free Supabase plan has **no automatic backups**, so this job matters.
+
+1. Supabase → **Table Editor**. For each of `sellers`, `products`, `product_options` and `product_images`, open the table and use **Export → CSV**.
+2. Save the files in the team's private backup folder, named `campus-mall-backup-YYYY-MM-DD`. Never put them on GitHub (the CSV files are blocked by `.gitignore` for this reason).
 3. Keep the last 4 backups.
+4. *This method still needs to be tested, and it does not back up photos. The first shops' photos are also on GitHub. Write the tested steps here, and a method for the `listing-images` bucket, once they exist.*
 
 ## 7. Emergencies
 
@@ -84,3 +87,82 @@ A "visitor" is one phone or browser, counted once a day with a random number, ne
 2. Ask them to send you that email **from the shop's own WhatsApp number**.
 3. On the dashboard, under "Shops without an owner", type the email next to the shop and tap **Give shop**.
 4. The seller logs in again and finds their shop and products waiting.
+5. **If you gave the shop to the wrong account,** use **Undo** (`unassign_shop`). First delete that person's ID photo (section 4), then undo. The shop returns to its original name, number and details. Check its products afterwards.
+
+*Needs migration `005`.*
+
+## 10. The database: what is where
+
+- **Project:** Supabase project `campus-mall` (the official one). Never test in it. Try risky changes on a separate test project first.
+- **Tables:** `profiles`, `sellers`, `seller_verifications`, `categories`, `products`, `product_options`, `product_images`, `order_taps`, `visits`, `feedback` and `shop_assignments`.
+- **Storage buckets:** `listing-images` (public product photos) and `seller-ids` (private, ID photos only).
+- **Roles:** visitors browse without an account. Sellers log in and manage only their own shop. Super admins (two of us) approve, reject and see the dashboard. The rules are enforced inside the database (Row Level Security), not only on the website.
+- **The record of every change** is the files in `supabase/migrations`. If the database is ever lost, running them in order rebuilds the structure.
+
+## 11. Make a database change (migrations)
+
+1. Write the change as a new numbered file in `supabase/migrations`, for example `007_something.sql`. **Never edit a file that has already been run.** Make a new one.
+2. Read it through. Look for `drop`, `delete` and `truncate`, and check that it starts with `begin;` and ends with `commit;`.
+3. Supabase → **SQL Editor** → paste the **contents of the saved file** → **Run**. Check the project name at the top first.
+4. A red error means nothing was applied (the file is one transaction). Fix the file and run it again.
+5. Run a quick check (row counts, or try the new function) to make sure it did what it should.
+6. Commit and push the file: `git add supabase`, `git commit`, `git pull --rebase`, `git push`.
+7. Tick it off in the history table at the end of this file.
+
+Always copy from the saved file, not from a chat or message, so the file in the repo is exactly what was run.
+
+## 12. Rejected applications and the 7-day clean-up
+
+*Needs migration `006`.*
+
+**When a seller is rejected**
+1. The shop disappears from the site, but its details, products and photos are kept. Only the seller and the admins can see the reason.
+2. **Send the reason to the seller on WhatsApp the same day**, and by email if you like. Say what to fix and that they have 7 days.
+3. The seller logs in, unlocks the application (`reopen_my_application`), fixes their details, uploads their ID again and resubmits (`resubmit_application`). They do not start again. The shop returns to pending.
+4. Delete the ID photo after every decision (section 4).
+
+**After 7 days without a fix**
+1. Preview: in `campus-mall-backend`, run `node --env-file=.env purge.mjs --dry`. It prints the applications past 7 days. Read the list.
+2. If the list is right, run `node --env-file=.env purge.mjs` without `--dry`. It deletes the files from storage first, then the database rows.
+3. It never touches imported shops or the `migrated/` photos. The seller's login is kept, so they can apply again from the start.
+4. Deleting is permanent. Do not skip the preview.
+
+*Who runs it, and how often: agree this together and write it here. It does not run by itself yet.*
+
+## 13. Password emails (SMTP)
+
+- The forgot-password flow works. Until custom SMTP is set up it uses Supabase's own email sending.
+- **Before launch:** switch to a Campus Mall Gmail with an **app password** (Supabase → Authentication → Emails → SMTP Settings), and raise the hourly email limit. Gmail has a low daily cap, so this is temporary.
+- **After we buy the domain:** add the domain in Resend, put its DNS records in Cloudflare, and replace the Gmail SMTP details with Resend's. The website code does not change.
+- Test with an email address that is not on the Supabase team.
+- *Write here once it is done: which provider is live, the sender address, and who made the app password.*
+
+## 14. Keys and secrets
+
+- **Publishable key:** safe inside the website code.
+- **Secret key (`sb_secret_...` or `service_role`):** never in the website, in GitHub, or in a message. It goes only in a `.env` file on your own computer. `.gitignore` blocks `.env`, `.env.*`, `node_modules/` and `migrate.mjs`.
+- Each of us creates our own secret key in Supabase → Project Settings → API Keys. Do not share one.
+- The Gmail app password and the Resend key live only in Supabase's SMTP settings and a password manager.
+- If a key may have leaked, follow section 7.
+
+## 15. Check the security rules after a database change
+
+1. **Visitor (not logged in):** can see verified and imported shops and their products, and cannot see pending or rejected shops, IDs, taps, visits or feedback.
+2. **Seller:** can change only their own shop and products. Changing the name or WhatsApp number of an approved shop sends it back to pending. Cannot change their own status or anyone else's data.
+3. **Admin:** the dashboard works, and a non-admin gets "not allowed".
+4. **ID photos:** a seller cannot read anyone else's.
+5. After a test, delete the test accounts and rows.
+
+## Database history
+
+| Migration | What it does | Run on |
+|---|---|---|
+| `001_initial_schema.sql` | Tables, roles, security rules, storage buckets | 17 Dec 2026 |
+| `002_service_role_grant.sql` | Lets the backend scripts write to the tables | 17 Dec 2026 |
+| Data import script | Moved the first shops, products and images into the database (one time, not kept in the repo) | 17 Dec 2026 |
+| `003_id_hours_taps.sql` | ID last 4, review date, opening hours, order taps | 21 Dec 2026 |
+| `004_launch_safety_and_dashboard.sql` | Shop goes to pending after a name or number change, ID records locked, admin deletes ID photos, visits, feedback, dashboard numbers | 23 Dec 2026 |
+| `005_shop_owners.sql` | Give first shops to their owners, with undo and a record | 25 Dec 2026 |
+| `006_rejected_applications.sql` | Keep rejected applications for 7 days, fix and resubmit, clean-up | 01 Jan 2027 |
+
+Other work: forgot-password tested end to end; `.gitignore` added; purge script written (`purge.mjs`).
