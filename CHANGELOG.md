@@ -44,6 +44,9 @@ One entry per release, newest first. The version matches `VERSION` in `sw.js`.
 - Fixed: the page behind a panel no longer scrolls
 - Fixed: the service worker no longer shows the mall when another page is opened
 
+#v40 - 1st, January 2027
+-loans hidden until lenders show licences.
+
 ## Earlier
 - Demo shops removed; only real campus sellers are shown
 - "Stay safe" note on each product and a Report link
